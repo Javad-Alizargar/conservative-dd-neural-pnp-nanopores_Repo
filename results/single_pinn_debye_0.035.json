@@ -1,0 +1,19 @@
+{
+  "method": "single_pinn",
+  "debye_ratio": 0.035,
+  "success": true,
+  "nfev": 1,
+  "cost": NaN,
+  "train_time_s": 0.00015100000018719584,
+  "rel_l2_phi": 0.16828469728904794,
+  "rel_l2_cp": 0.007989484169454724,
+  "rel_l2_cm": 0.005260845102634839,
+  "linf_phi": 0.1732506799194169,
+  "linf_cp": 0.03541078555046617,
+  "linf_cm": 0.02492212735225463,
+  "max_flux_jump": 0.0,
+  "max_value_jump": 0.0,
+  "max_displacement_jump": 0.0,
+  "inference_time_s": 0.036479667000094196,
+  "memory_kb": 0.28125
+}

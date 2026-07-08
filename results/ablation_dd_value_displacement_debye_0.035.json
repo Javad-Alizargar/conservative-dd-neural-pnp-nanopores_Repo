@@ -1,0 +1,20 @@
+{
+  "method": "dd_value_displacement",
+  "method_label": "value + displacement",
+  "debye_ratio": 0.035,
+  "success": true,
+  "nfev": 1,
+  "cost": NaN,
+  "train_time_s": 0.0006891669981996529,
+  "rel_l2_phi": 0.0012375245902616215,
+  "rel_l2_cp": 8.834104020134578e-05,
+  "rel_l2_cm": 1.837726569405626e-05,
+  "linf_phi": 0.0014437413127159626,
+  "linf_cp": 0.0004715430270869625,
+  "linf_cm": 8.848884829193437e-05,
+  "max_flux_jump": 0.17851529782312184,
+  "max_value_jump": 1.0698442274303943e-06,
+  "max_displacement_jump": 8.558876666064919e-10,
+  "inference_time_s": 0.03763750000143773,
+  "memory_kb": 0.84375
+}

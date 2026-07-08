@@ -1,0 +1,85 @@
+{
+  "title": "Manufactured and application-facing 1D Poisson-Nernst-Planck nanopore benchmarks",
+  "debye_ratios": [0.12, 0.08, 0.05, 0.035],
+  "wall_potential_amplitude": 1.5,
+  "methods": ["single_pinn", "dd_pinn", "conservative_dd_pinn"],
+  "domain": [0.0, 1.0],
+  "dd_interfaces": [0.18, 0.82],
+  "fields": ["electrostatic_potential", "cation_concentration", "anion_concentration"],
+  "diagnostics": [
+    "relative_L2_error",
+    "L_infinity_error",
+    "species_flux_jump",
+    "value_jump",
+    "displacement_jump",
+    "training_time",
+    "inference_time",
+    "parameter_memory"
+  ],
+  "application_benchmark": {
+    "name": "asymmetric charged-pore Scharfetter-Gummel rectification",
+    "grid_points": 161,
+    "debye_ratio": 0.06,
+    "fixed_charge_amplitude": -4.0,
+    "fixed_charge_center": 0.34,
+    "fixed_charge_width": 0.11,
+    "voltages": [-4.0, -3.0, -2.0, -1.0, -0.5, 0.5, 1.0, 2.0, 3.0, 4.0],
+    "diagnostics": ["current", "rectification_ratio", "mean_species_fluxes", "flux_variation", "residual_norm"]
+  },
+  "sg_neural_snapshot_bridge": {
+    "reference": "Scharfetter-Gummel finite-volume solution",
+    "voltage": 2.0,
+    "methods": ["single_snapshot", "dd_value_snapshot", "conservative_dd_snapshot"],
+    "diagnostics": ["relative_L2_error", "interface_value_jump", "interface_flux_jump", "fit_time"]
+  },
+  "sg_voltage_generalization": {
+    "reference": "Scharfetter-Gummel finite-volume solutions",
+    "train_voltages": [-4.0, -3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0],
+    "test_voltages": [-3.5, -1.5, 1.5, 3.5],
+    "methods": ["single_param", "dd_value_param", "conservative_dd_param"],
+    "diagnostics": ["relative_L2_error", "relative_current_error", "interface_flux_jump", "fit_time"]
+  },
+  "statistical_robustness": {
+    "seeds": "integers 7 through 26",
+    "benchmarks": ["manufactured_stiff_debye_0.035", "sg_snapshot_voltage_2"],
+    "diagnostics": ["mean", "standard_deviation", "median", "worst_case", "failure_rate_flux_jump_gt_1"]
+  },
+  "inverse_fixed_charge_recovery": {
+    "reference": "Scharfetter-Gummel finite-volume current-voltage observations",
+    "observed_voltages": [-4.0, -2.0, 2.0, 4.0],
+    "noise_level": 0.015,
+    "unknowns": ["fixed_charge_amplitude", "fixed_charge_center", "fixed_charge_width"],
+    "method": "local finite-volume sensitivity recovery around biased prior",
+    "diagnostics": ["parameter_error", "current_rmse", "validation_rmse"]
+  },
+  "manufactured_2d_extension": {
+    "reference": "exact two-dimensional manufactured PNP-style fields",
+    "domain": [0.0, 1.0, 0.0, 1.0],
+    "dd_interfaces": [0.25, 0.75],
+    "methods": ["single_2d", "dd_value_2d", "conservative_dd_2d"],
+    "fields": ["electrostatic_potential", "cation_concentration", "anion_concentration"],
+    "diagnostics": ["relative_L2_error", "L_infinity_error", "interface_flux_jump", "interface_value_jump", "fit_time"]
+  },
+  "sg_2d_reference": {
+    "reference": "non-manufactured two-dimensional Scharfetter-Gummel finite-volume PNP solution",
+    "domain": [0.0, 1.0, 0.0, 1.0],
+    "grid": [27, 17],
+    "voltages": [-2.0, -1.0, 1.0, 2.0],
+    "boundary_conditions": ["Dirichlet reservoirs at x boundaries", "no species flux through y walls"],
+    "diagnostics": ["cross_section_averaged_current", "inlet_current", "outlet_current", "axial_current_imbalance", "residual_norm"]
+  },
+  "residual_trained_2d_pnp": {
+    "reference": "smoother non-manufactured two-dimensional Scharfetter-Gummel finite-volume PNP solution",
+    "voltage": 1.0,
+    "methods": ["single_2d_residual", "dd_value_2d_residual", "dd_partial_2d_residual", "dd_conservative_2d_residual"],
+    "training_data": ["PDE residuals", "reservoir boundary conditions", "wall no-flux conditions", "domain-decomposition interface constraints"],
+    "diagnostics": ["relative_L2_error", "L_infinity_error", "interface_flux_jump", "current_error", "train_time", "parameters", "optimizer_evaluations"]
+  },
+  "residual_stiffness_sweep": {
+    "reference": "same non-manufactured two-dimensional charged-pore SG finite-volume family with varied Debye ratio",
+    "debye_ratios": [0.5, 0.4, 0.3],
+    "seeds": [41, 42],
+    "methods": ["single_2d_residual", "dd_value_2d_residual", "dd_conservative_2d_residual"],
+    "diagnostics": ["mean_relative_L2_error", "median_interface_flux_jump", "mean_current_error", "training_time", "flux_failure_rate"]
+  }
+}

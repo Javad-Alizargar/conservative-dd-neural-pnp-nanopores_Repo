@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this code or benchmark package, please cite the archived release and the associated manuscript."
+title: "Conservative Domain-Decomposed Neural Collocation for Stiff Nanopore PNP Transport: Reproducibility Package"
+authors:
+  - family-names: Alizargar
+    given-names: Javad
+    email: 8javad@ntunhs.edu.tw
+    affiliation: "National Taipei University of Nursing and Health Sciences"
+version: "0.1.0"
+date-released: "2026-07-08"
+license: MIT
+repository-code: "https://github.com/USERNAME/REPOSITORY"
+doi: "10.5281/zenodo.REPLACE_WITH_ASSIGNED_DOI"
+keywords:
+  - Poisson-Nernst-Planck
+  - physics-informed neural networks
+  - domain decomposition
+  - Scharfetter-Gummel
+  - nanopores
