@@ -5,9 +5,14 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import pickle
 import sys
 from pathlib import Path
+
+# Set thread counts before SciPy or NumPy initializes its numerical libraries.
+for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ[variable] = "1"
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))

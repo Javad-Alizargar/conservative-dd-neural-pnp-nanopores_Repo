@@ -4,7 +4,7 @@
 This adapts the original three-panel method schematic. Panel A shows the
 rectangular residual benchmark. Its fixed charge includes near-wall layers
 in the fluid rather than a prescribed surface charge on the insulating wall.
-Panel B shows interface targets for a common Debye parameter.
+Panel B shows interface targets for a common screening parameter.
 """
 
 from __future__ import annotations
@@ -123,7 +123,7 @@ def draw_validation(ax):
         ("Ablation", "Flux jumps", "#fff8c5"),
         ("Rectangular\npore", "2D residual\ntest", "#ddf8ec"),
         ("Tapered\npore", "Axisymmetric\nresidual test", "#f3e7ff"),
-        ("Debye\nsweep", "Failure rates", "#ffecd5"),
+        ("Screening\nsweep", "Failure rates", "#ffecd5"),
     ]
     for i, (left, right, color) in enumerate(steps, 1):
         y = 0.907 - 0.203 * (i - 1)

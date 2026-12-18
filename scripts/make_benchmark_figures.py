@@ -38,14 +38,14 @@ def main():
         if method != "single_pinn":
             axes[1].loglog(x, group["max_flux_jump"].clip(lower=1e-16), marker="s", color=colors[method], label=label(method))
         axes[2].semilogx(x, group["train_time_s"], marker="^", color=colors[method], label=label(method))
-    axes[0].set_title("Accuracy under Debye-layer stiffness")
-    axes[0].set_xlabel(r"Debye ratio $\lambda_D/R$")
+    axes[0].set_title("Field accuracy")
+    axes[0].set_xlabel(r"Screening parameter $\varepsilon$")
     axes[0].set_ylabel("max relative $L_2$ error")
     axes[1].set_title("Interface conservation")
-    axes[1].set_xlabel(r"Debye ratio $\lambda_D/R$")
+    axes[1].set_xlabel(r"Screening parameter $\varepsilon$")
     axes[1].set_ylabel("max species-flux jump")
     axes[2].set_title("Reference-fit cost")
-    axes[2].set_xlabel(r"Debye ratio $\lambda_D/R$")
+    axes[2].set_xlabel(r"Screening parameter $\varepsilon$")
     axes[2].set_ylabel("wall time (s)")
     for ax in axes:
         ax.grid(True, which="both", lw=0.4, alpha=0.45)

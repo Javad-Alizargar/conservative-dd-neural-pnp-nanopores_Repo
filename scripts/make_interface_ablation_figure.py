@@ -58,7 +58,7 @@ def main():
     axes[2].set_ylabel("max relative $L_2$ error")
     ratios = sorted(df["debye_ratio"].unique())
     for ax in axes:
-        ax.set_xlabel(r"Debye ratio $\lambda_D/R$")
+        ax.set_xlabel(r"Screening parameter $\varepsilon$")
         ax.set_xticks(ratios, [f"{ratio:.3f}" for ratio in ratios])
         ax.xaxis.set_minor_locator(NullLocator())
         ax.grid(True, which="both", lw=0.4, alpha=0.45)
@@ -73,7 +73,7 @@ def main():
     lines = [
         r"\begin{table}[t]",
         r"\centering",
-        r"\caption{Interface-constraint ablation at the most demanding default stiffness case, $\lambda_D/R=0.035$.}",
+        r"\caption{Interface-constraint ablation at the most demanding default stiffness case, $\varepsilon=0.035$.}",
         r"\label{tab:interface_ablation}",
         r"\begin{tabular}{lrrrr}",
         r"\toprule",

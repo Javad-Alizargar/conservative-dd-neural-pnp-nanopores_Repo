@@ -23,7 +23,7 @@ def main():
     fig, ax = plt.subplots(figsize=(5.2, 3.7), constrained_layout=True)
     for debye, group in df.groupby("debye_ratio"):
         group = group.sort_values("h")
-        ax.loglog(group["h"], group["rel_l2_phi"], marker="o", label=rf"$\lambda_D/R={debye:.3f}$")
+        ax.loglog(group["h"], group["rel_l2_phi"], marker="o", label=rf"$\varepsilon={debye:.3f}$")
     ax.invert_xaxis()
     ax.grid(True, which="both", lw=0.4, alpha=0.45)
     ax.set_xlabel("grid spacing $h$")
@@ -41,7 +41,7 @@ def main():
         r"\label{tab:reference_fd_convergence}",
         r"\begin{tabular}{lrrrrr}",
         r"\toprule",
-        r"$\lambda_D/R$ & $N$ & $h$ & rel. $L_2(\phi)$ & $L_\infty(\phi)$ & observed order \\",
+        r"$\varepsilon$ & $N$ & $h$ & rel. $L_2(\phi)$ & $L_\infty(\phi)$ & observed order \\",
         r"\midrule",
     ]
     for _, r in last.iterrows():

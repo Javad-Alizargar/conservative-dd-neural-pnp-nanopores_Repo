@@ -111,8 +111,6 @@ def run_inverse_benchmark():
                 "current_rmse": float(np.sqrt(np.mean((pred_sparse - observed_sparse) ** 2))),
                 "validation_rmse": float(np.sqrt(np.mean((pred_validation - clean_validation) ** 2))),
                 "cost": float(np.sum(((pred_sparse - observed_sparse) / noise_scale) ** 2)),
-                "nfev": 9,
-                "success": True,
             }
         )
         curves[mode] = pred_validation.tolist()

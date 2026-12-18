@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — 2026-12-18
+
+- Compare joint concentration and potential derivative matching with flux coupling at both polarities in the original pore.
+- Add one stronger taper and one stronger screening case, three levels of reference refinement per extra case, a 240 × 120 baseline mesh and opposite-diagonal checks.
+- Reassess the timed SG candidates and neural models on two reference grids. Check interface jumps at the walls and increase axial and radial sampling for the baseline taper.
+- Document the numerical screening parameter and set the thread limits for rectangular replay. Add seven paired data tables, a sensitivity plot, regression tests and cross-file consistency checks.
+- Remove the fixed `nfev` and `success` columns from the linearized inverse diagnostic. The direct least-squares update has no iterative optimizer status.
+
 ## 0.3.0 — 2026-12-18
 
 - Add a steady, source-free axisymmetric PNP boundary-value problem in a smoothly tapered pore, with prescribed wall charge and zero normal species flux on the sloped surface.

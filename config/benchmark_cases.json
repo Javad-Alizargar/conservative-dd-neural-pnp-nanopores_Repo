@@ -1,6 +1,29 @@
 {
   "title": "Manufactured and application-facing 1D and 2D Poisson-Nernst-Planck nanopore benchmarks",
-  "version": "0.3.0",
+  "version": "0.4.0",
+  "screening_convention": "Legacy debye_ratio(s) values denote epsilon in -epsilon^2 Laplacian(phi) = c_plus - c_minus + rho_fixed. For unit bulk concentrations of a symmetric monovalent salt, lambda_D/R = epsilon/sqrt(2).",
+  "axis_sensitivity": {
+    "inherits": "axisymmetric_direct",
+    "radius": "0.5 - amplitude*cos(pi*z)",
+    "amplitude_epsilon": [[0.15, 0.18], [0.20, 0.18], [0.15, 0.10]],
+    "width_selection": "exploratory broad width rule for comparisons, both retained widths for sampling",
+    "treatments": "values and full at both signs for all three pairs, also joint_gradients for baseline",
+    "joint_gradients": "retain all full multipliers but replace 5*[J_z] by 5*[d_z c] at fixed r for each species",
+    "reference_cells": [192, 96],
+    "extra_case_meshes": [[48, 24], [96, 48], [192, 96]],
+    "baseline_meshes_both_diagonals": [[96, 48], [192, 96], [240, 120]],
+    "dense_sections_radial_nodes": [1200, 96],
+    "threads": 1
+  },
+  "assessment_sensitivity": {
+    "reference_grids": [[27, 17], [41, 25]],
+    "timed_candidates": [[13, 9], [17, 11], [21, 13], [25, 15]],
+    "neural_seeds": [41, 42, 43],
+    "test": "first timed SG candidate meeting both componentwise neural median errors, no added tolerance",
+    "timing": "reuse matched_accuracy_efficiency.csv solver-call medians",
+    "jump_y": "80 points on [0.02,0.98] versus 2001 on [0,1], seed 41",
+    "threads": 1
+  },
   "debye_ratios": [0.12, 0.08, 0.05, 0.035],
   "wall_potential_amplitude": 1.5,
   "methods": ["single_pinn", "dd_pinn", "conservative_dd_pinn"],
@@ -50,7 +73,7 @@
     "diagnostics": ["relative_L2_error", "interface_value_jump", "interface_flux_jump", "fit_time"]
   },
   "sg_voltage_generalization": {
-    "classification": "reference-supervised parametric surrogate with exact derivative targets at artificial interfaces; not a residual PNP solve",
+    "classification": "reference-supervised parametric surrogate with interpolated finite-difference SG derivative targets at artificial interfaces; not a residual PNP solve",
     "reference": "Scharfetter-Gummel finite-volume solutions",
     "train_voltages": [-4.0, -3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0],
     "test_voltages": [-3.5, -1.5, 1.5, 3.5],
@@ -105,8 +128,8 @@
     "reservoirs": {"left_potential": 0.5, "right_potential": -0.5, "left_concentration": 1.0, "right_concentration": 1.0},
     "fixed_charge": {"amplitude": -0.85, "center": [0.34, 0.50], "width": [0.22, 0.38], "wall_amplitude": -0.15, "wall_width": 0.09},
     "subdomains": [[0.0, 0.33], [0.33, 0.67], [0.67, 1.0]],
-    "centers": {"single_regular": [9, 7], "single_rbf_count": 86, "single_wall_x_count": 4, "dd_regular_per_block": [7, 6], "dd_rbf_counts": [53, 58, 48], "dd_wall_x_count_per_block": 3, "pore_x": [0.28, 0.34, 0.40], "pore_y": [0.36, 0.50, 0.64, 0.06, 0.94], "wall_y": [0.04, 0.96], "wall_x_rule": "equally spaced including each local block endpoint", "coincident_centers_retained": true, "sigma_formula": "0.22 * (block_width + 0.28)"},
-    "collocation": {"single_interior": 260, "dd_interior_per_block": 115, "interior_distribution": "independent uniform x on each block and y on [0.05,0.95] using NumPy default_rng/PCG64", "points_per_physical_boundary": 28, "physical_boundary_rule": "equally spaced including endpoints", "points_per_interface": 35, "interface_y_range": [0.03, 0.97], "dd_block_seeds": [41, 58, 75]},
+    "centers": {"single_regular": [9, 7], "single_rbf_count": 86, "single_wall_x_count": 4, "dd_regular_per_block": [7, 6], "dd_rbf_counts": [53, 58, 48], "dd_wall_x_count_per_block": 3, "pore_x": [0.28, 0.34, 0.40], "pore_y": [0.36, 0.50, 0.64, 0.06, 0.94], "wall_y": [0.04, 0.96], "wall_x_rule": "equally spaced including each local block endpoint", "centers_unique_within_each_block": true, "sigma_formula": "0.22 * (block_width + 0.28)"},
+    "collocation": {"single_interior": 260, "dd_interior_per_block": 115, "interior_distribution": "independent uniform x on each block and y on [0.05,0.95] using NumPy default_rng/PCG64", "points_per_reservoir_end": 28, "points_per_wall_per_block": 28, "physical_boundary_rule": "per reservoir end and per horizontal wall segment in each block, equally spaced including endpoints", "points_per_interface": 35, "interface_y_range": [0.03, 0.97], "dd_block_seeds": [41, 58, 75]},
     "initialization": {"grid_per_block": [16, 12], "ridge": 1e-8, "phi0": "V/2 - V*x", "up0": "log(max(0.15, 1 - 0.18*rho_fixed))", "um0": "log(max(0.15, 1 + 0.12*rho_fixed))"},
     "residual_multipliers": {"transport_each": 0.040, "poisson": 1.0, "reservoir_potential": 18.0, "reservoir_log_concentration": 12.0, "wall_species_flux": 3.0, "wall_potential_derivative": 2.0, "interface_potential": 14.0, "interface_log_concentration": 8.0, "interface_potential_derivative": 4.0, "interface_species_flux": 5.0},
     "optimizer_tolerances": {"method": "trf", "jacobian": "SciPy default two-point finite difference", "ftol": 5e-8, "xtol": 5e-8, "gtol": 5e-8, "x_scale": "jac"},
@@ -116,7 +139,7 @@
     "diagnostics": {"names": ["relative_L2_error", "L_infinity_error", "interface_flux_jump", "current_error", "weighted_residual_rms", "relative_axial_current_imbalance", "optimizer_only_time", "parameters", "optimizer_evaluations"], "field_grid": [27, 17], "interface_y_points": 80, "interface_y_range": [0.02, 0.98], "single_domain_interface_zero": "CSV sentinel meaning not applicable, not a measured interface jump", "current_comparison": "same SG x-edge-midpoint/y-node locations and trapezoidal y weights, including half weights at both wall nodes, for neural and SG charge flux", "imbalance_x_sections": 81, "imbalance_y_nodes": 101, "residual_rms": "sqrt(2*cost/n_residuals)"}
   },
   "residual_stiffness_sweep": {
-    "reference": "application-facing non-manufactured two-dimensional charged-pore family with varied Debye ratio",
+    "reference": "application-facing non-manufactured two-dimensional charged-pore family with varied screening parameter",
     "grid": [27, 17],
     "voltage": 1.0,
     "charge": {"amplitude": -3.2, "center": [0.34, 0.50], "widths": [0.13, 0.26], "wall_amplitude": -0.65, "wall_width": 0.075},
@@ -193,7 +216,7 @@
       "blas_threads": 1
     },
     "assessment": {
-      "reference": "finest FEM mesh at the same voltage, restricted to coincident nodes for coarser meshes",
+      "reference": "192x96 FEM reference mesh at the same voltage, restricted to coincident nodes for coarser meshes",
       "field_errors": "relative L2 by field with R(z)^2*eta trapezoidal weights in (z,eta), left trace at internal interfaces, maximum over phi and both concentrations",
       "interface_samples": 201,
       "wall_samples_per_block": 201,
@@ -205,7 +228,7 @@
       "section_midpoints": 120,
       "gauss_legendre_nodes_eta": 64,
       "current": "mean over sections of 2*pi*R(z)^2 times the eta integral of eta*(J_plus_z - J_minus_z)",
-      "current_error": "absolute relative error in signed current against the finest FEM mesh",
+      "current_error": "absolute relative error in signed current against the 192x96 FEM reference mesh",
       "variation": "maximum absolute sectional deviation divided by absolute mean, with denominator floor 1e-14 for separate species",
       "profiles_width": "broad"
     }

@@ -8,6 +8,7 @@ import json
 import math
 from itertools import product
 from pathlib import Path
+from statistics import median
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,8 +104,9 @@ def validate_current_metrics() -> None:
         raise RuntimeError("all stiffness runs must record the log-concentration guard as inactive")
 
 
-def axis_table(name: str, fields: set[str]) -> list[dict]:
-    path = ROOT / "results" / f"axis_direct_{name}.csv"
+def paired_table(name: str, fields: set[str]) -> list[dict]:
+    """Require identical result and table copies with full, finite numeric columns."""
+    path = ROOT / "results" / f"{name}.csv"
     if (ROOT / "tables" / path.name).read_bytes() != path.read_bytes():
         raise RuntimeError(f"results/table mismatch: {path.name}")
     rows = []
@@ -113,15 +115,22 @@ def axis_table(name: str, fields: set[str]) -> list[dict]:
         if set(reader.fieldnames or []) != fields or len(reader.fieldnames) != len(fields):
             raise RuntimeError(f"invalid columns in {path.name}")
         for line, row in enumerate(reader, 2):
-            if None in row or any(v in (None, "") for v in row.values()):
+            empty = set()
+            if name == "assessment_sensitivity_jumps" and row.get("method") == "single_2d_residual":
+                empty = {"jump_80", "jump_2001", "extremum_y"}
+            if None in row or None in row.values() or {k for k, v in row.items() if v == ""} != empty:
                 raise RuntimeError(f"incomplete or ragged row in {path.name}:{line}")
-            for field in fields - {"width", "coupling", "success"}:
+            text = {"width", "coupling", "success", "flipped_diagonal", "case", "treatment",
+                    "method", "reference_grid", "selected_grid"}
+            signed = {"V", "inlet", "outlet", "current", "neural", "reference", "I", "mean",
+                      "mean_dense", "predicted_current", "reference_current"}
+            for field in fields - text - empty:
                 value = float(row[field])
                 if not math.isfinite(value):
                     raise RuntimeError(f"non-finite {field} in {path.name}:{line}")
-                if field in {"V", "nz", "nr", "iterations", "nfev"} and not value.is_integer():
+                if field in {"V", "nz", "nr", "Nz", "Nr", "iterations", "nfev"} and not value.is_integer():
                     raise RuntimeError(f"expected integral {field} in {path.name}:{line}")
-                if field not in {"V", "inlet", "outlet", "current", "neural", "reference"} and value < 0:
+                if field not in signed and value < 0:
                     raise RuntimeError(f"negative {field} in {path.name}:{line}")
                 row[field] = value
             rows.append(row)
@@ -139,15 +148,15 @@ def validate_axis_direct() -> tuple[int, int, int]:
     fem, net, assessment = axis["fem"], axis["neural"], axis["assessment"]
     voltages, meshes = axis["voltages"], fem["cell_counts"]
     errors = {"V", "current", "current_error", "max_rel_l2", "phi_error", "cp_error", "cm_error"}
-    mesh = axis_table("mesh", errors | {
+    mesh = paired_table("axis_direct_mesh", errors | {
         "nz", "nr", "inlet", "outlet", "iterations", "residual", "cation_imbalance", "anion_imbalance"
     })
-    metrics = axis_table("metrics", errors | {
+    metrics = paired_table("axis_direct_metrics", errors | {
         "width", "coupling", "reference", "success", "nfev", "cost", "optimality", "max_condition",
         "qr_difference", "jump", "displacement_jump", "value_jump", "wall", "potential_wall",
         "variation", "cation_variation", "anion_variation"
     })
-    profiles = axis_table("profiles", {"V", "coupling", "z", "neural", "reference"})
+    profiles = paired_table("axis_direct_profiles", {"V", "coupling", "z", "neural", "reference"})
     by_mesh = {(r["V"], r["nz"], r["nr"]): r for r in mesh}
     by_run = {(r["V"], r["width"], r["coupling"]): r for r in metrics}
     if len(by_mesh) != len(mesh) or by_mesh.keys() != {(v, *m) for v in voltages for m in meshes}:
@@ -203,6 +212,150 @@ def validate_axis_direct() -> tuple[int, int, int]:
     return len(mesh), len(metrics), len(profiles)
 
 
+def cases(name, keys, metrics, expected):
+    rows = paired_table(name, set(keys) | set(metrics.split()))
+    index = {tuple(row[key] for key in keys): row for row in rows}
+    if len(index) != len(rows) or index.keys() != set(expected):
+        raise RuntimeError(f"wrong or duplicate cases in {name}")
+    return index
+
+
+def archived_rows(name):
+    with (ROOT / "results" / f"{name}.csv").open(newline="", encoding="utf-8") as stream:
+        return list(csv.DictReader(stream))
+
+
+def validate_axis_sensitivity() -> int:
+    axis = json.loads((ROOT / "config" / "benchmark_cases.json").read_text())["axisymmetric_direct"]
+    net = axis["neural"]
+    voltages = (1, -1)
+    shapes = {"baseline": (0.15, 0.18), "larger_taper": (0.20, 0.18),
+              "stronger_screening": (0.15, 0.10)}
+    mesh = cases("axis_sensitivity_mesh", ("V", "Nz", "Nr", "flipped_diagonal"), "I end_gap residual",
+                 ((v, n, n // 2, flip) for v, n, flip in product(voltages, (96, 192, 240), ("True", "False"))))
+    refinement = cases("axis_sensitivity_refinement", ("taper", "epsilon", "V", "Nz", "Nr"),
+                       "I end_gap residual", ((*shapes[name], v, n, n // 2)
+                       for name, v, n in product(shapes, voltages, (48, 96, 192)) if name != "baseline"))
+    treatments = ("values", "full", "joint_gradients")
+    metrics = cases("axis_sensitivity_metrics", ("case", "V", "treatment"),
+                    "amplitude epsilon reference success max_field mean relative_current variation jump wall "
+                    "nfev max_condition qr_difference cost optimality displacement_jump value_jump "
+                    "potential_wall cation_variation anion_variation",
+                    ((name, v, t) for name, v, t in product(shapes, voltages, treatments)
+                     if name == "baseline" or t != "joint_gradients"))
+    sampling = cases("axis_sensitivity_sampling", ("V", "width", "coupling"),
+                     "reference current current_error variation jump wall max_rel_l2 mean_dense "
+                     "variation_dense z_max species_dense max_at_edges dense_mean_error",
+                     product(voltages, ("broad", "narrow"), ("values", "full")))
+
+    for row in [*mesh.values(), *refinement.values()]:
+        free = (row["Nz"] - 1) * (row["Nr"] + 1)
+        if row["I"] * row["V"] <= 0 or row["residual"] >= axis["fem"]["residual_tolerance"]:
+            raise RuntimeError("invalid sensitivity FEM polarity or residual")
+        if row["end_gap"] > 4 * math.pi * free * row["residual"] + 2e-10:
+            raise RuntimeError("FEM end gap exceeds residual bound")
+    for row in archived_rows("axis_direct_mesh"):
+        v, nz, nr = (float(row[k]) for k in ("V", "nz", "nr"))
+        if (v, nz, nr, "False") in mesh:
+            check_close(mesh[v, nz, nr, "False"]["I"], float(row["current"]), "shared FEM mesh")
+
+    for (name, v, treatment), row in metrics.items():
+        if (row["amplitude"], row["epsilon"]) != shapes[name]:
+            raise RuntimeError(f"incorrect taper or screening parameter in {name}")
+        ref = (mesh[v, 192, 96, "False"] if name == "baseline"
+               else refinement[(*shapes[name], v, 192, 96)])["I"]
+        check_close(row["reference"], ref, f"192x96 FEM current for {name} at V={v}")
+        check_close(row["relative_current"], abs(row["mean"] / ref - 1), f"{name} current error")
+        if (row["success"] != "True" or not 1 <= row["nfev"] <= net["optimizer"]["max_nfev"]
+                or not 1 <= row["max_condition"] <= net["max_condition"]
+                or row["qr_difference"] > net["max_qr_difference"]):
+            raise RuntimeError(f"optimizer or basis check failed for {name}, {v}, {treatment}")
+        if name == "baseline" and treatment != "joint_gradients":
+            original = sampling[v, "broad", treatment]
+            check_close(row["mean"], original["current"], "baseline mean current")
+            check_close(row["max_field"], original["max_rel_l2"], "baseline field error")
+            for field in ("jump", "wall", "variation"):
+                check_close(row[field], original[field], f"baseline {field}")
+
+    direct = {(int(r["V"]), r["width"], r["coupling"]): r for r in archived_rows("axis_direct_metrics")}
+    for key, row in sampling.items():
+        for field in ("reference", "current", "current_error", "variation", "jump", "wall", "max_rel_l2"):
+            check_close(row[field], float(direct[key][field]), f"sampling baseline {field} for {key}")
+        check_close(row["dense_mean_error"], abs(row["mean_dense"] / row["reference"] - 1),
+                    f"dense current error for {key}")
+        index = row["z_max"] * 1200 - 0.5
+        if not 0 <= round(index) < 1200:
+            raise RuntimeError(f"dense extremum outside axial domain at {key}")
+        check_close(index, round(index), f"dense section midpoint for {key}")
+    return len(mesh) + len(refinement) + len(metrics) + len(sampling)
+
+
+def validate_assessment_sensitivity() -> int:
+    grids = ("27x17", "41x25")
+    candidates = ("13x9", "17x11", "21x13", "25x15")
+    seeds = ("41", "42", "43")
+    expected = set(product(grids, ["SG"], (*candidates, grids[0])))
+    expected.update(product([grids[1]], ["SG"], ("33x21", grids[1])))
+    expected.update(product(grids, ["neural"], (*seeds, "median")))
+    raw = cases("assessment_sensitivity", ("reference_grid", "method", "case"),
+                "max_rel_l2 relative_current_error predicted_current reference_current", expected)
+    summary = cases("assessment_sensitivity_summary", ("reference_grid",),
+                    "field_target current_target selected_grid neural_median_s sg_median_s neural_over_sg",
+                    product(grids))
+    methods = ("dd_conservative", "dd_partial", "dd_value", "single")
+    jumps = cases("assessment_sensitivity_jumps", ("method",), "max_rel_l2 relative_current_error "
+                  "jump_80 jump_2001 extremum_y relative_axial_current_imbalance",
+                  ((f"{m}_2d_residual",) for m in methods))
+
+    times = {}
+    for row in archived_rows("matched_accuracy_efficiency"):
+        samples = json.loads(row["wall_time_repeats_s"])
+        is_sg = row["solver"] == "SG finite volume"
+        case = row["case"] if is_sg else row["replicate"].partition(";")[0].removeprefix("seed ")
+        if (case in times or case not in (candidates if is_sg else seeds) or len(samples) != (7 if is_sg else 3)
+                or not all(math.isfinite(t) and t > 0 for t in samples)):
+            raise RuntimeError(f"invalid archived timings for {case}")
+        times[case] = samples
+    if set(times) != set(candidates + seeds):
+        raise RuntimeError("incomplete matched-cost timings")
+    neural_median = median(t for seed in seeds for t in times[seed])
+    for (grid, method, case), row in raw.items():
+        ref = raw[grid, "SG", grid]["predicted_current"]
+        check_close(row["reference_current"], ref, f"common reference for {grid}")
+        if case != "median":
+            check_close(row["relative_current_error"], abs(row["predicted_current"] / ref - 1),
+                        f"mapped current error for {grid}, {method}, {case}")
+    for (grid,), row in summary.items():
+        check_close(raw[grid, "SG", grid]["max_rel_l2"], 0, f"self-comparison at {grid}")
+        targets = raw[grid, "neural", "median"]
+        for field in ("max_rel_l2", "relative_current_error", "predicted_current"):
+            expected_median = median(raw[grid, "neural", seed][field] for seed in seeds)
+            check_close(targets[field], expected_median, f"neural median {field} for {grid}")
+        check_close(row["field_target"], targets["max_rel_l2"], "field target")
+        check_close(row["current_target"], targets["relative_current_error"], "current target")
+        eligible = [case for case in candidates
+                    if raw[grid, "SG", case]["max_rel_l2"] <= targets["max_rel_l2"]
+                    and raw[grid, "SG", case]["relative_current_error"] <= targets["relative_current_error"]]
+        if not eligible or row["selected_grid"] != eligible[0]:
+            raise RuntimeError(f"wrong coarsest SG grid at {grid}")
+        sg_median = median(times[eligible[0]])
+        check_close(row["neural_median_s"], neural_median, "pooled neural time")
+        check_close(row["sg_median_s"], sg_median, "selected SG time")
+        check_close(row["neural_over_sg"], neural_median / sg_median, f"solver time ratio for {grid}")
+
+    original = {r["method"]: r for r in archived_rows("residual_2d_pnp_metrics")}
+    for (method,), row in jumps.items():
+        for field in ("max_rel_l2", "relative_current_error", "relative_axial_current_imbalance"):
+            check_close(row[field], float(original[method][field]), f"rectangular {method} {field}")
+        if method != "single_2d_residual":
+            check_close(row["jump_80"], float(original[method]["interface_flux_jump"]), f"{method} jump")
+            if row["extremum_y"] > 1:
+                raise RuntimeError(f"jump extremum outside wall interval for {method}")
+            index = row["extremum_y"] * 2000
+            check_close(index, round(index), f"wall-inclusive interface point for {method}")
+    return len(raw) + len(summary) + len(jumps)
+
+
 def main() -> None:
     n_json = validate_json()
     n_csv = validate_csv()
@@ -210,9 +363,12 @@ def main() -> None:
     validate_configuration_alignment()
     validate_current_metrics()
     n_fem, n_runs, n_profiles = validate_axis_direct()
+    n_axis = validate_axis_sensitivity()
+    n_rectangular = validate_assessment_sensitivity()
     print(f"release validation passed: {n_json} JSON files, {n_csv} result CSV files, "
           f"60 stiffness cases, {n_fem} axisymmetric FEM solves, "
-          f"{n_runs} axisymmetric neural cases, {n_profiles} profile samples")
+          f"{n_runs} axisymmetric neural cases, {n_profiles} profile samples, "
+          f"{n_axis} axisymmetric and {n_rectangular} rectangular sensitivity rows")
 
 
 if __name__ == "__main__":
