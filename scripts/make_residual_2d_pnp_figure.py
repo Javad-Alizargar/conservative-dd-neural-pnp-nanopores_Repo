@@ -19,10 +19,10 @@ from src.residual_pnp_2d import predict_result
 
 
 LABELS = {
-    "single_2d_residual": "single residual NN",
-    "dd_value_2d_residual": "DD value residual",
-    "dd_partial_2d_residual": "DD partial residual",
-    "dd_conservative_2d_residual": "conservative DD residual",
+    "single_2d_residual": "Single",
+    "dd_value_2d_residual": "DD values",
+    "dd_partial_2d_residual": r"DD values + $\partial_n\phi$",
+    "dd_conservative_2d_residual": "DD full",
 }
 
 
@@ -69,7 +69,15 @@ def main():
     ax0.set_title("Field error vs SG reference")
     ax0.grid(True, axis="y", lw=0.4, alpha=0.4)
 
-    ax1.bar(xpos, [float(df.loc[df.method == m, "interface_flux_jump"].iloc[0]) for m in order], color=["#b2182b", "#ef8a62", "#fddbc7", "#2166ac"])
+    # A single network has no interface. Its stored zero is a placeholder.
+    dd_order = [m for m in order if m != "single_2d_residual"]
+    ax1.bar([order.index(m) for m in dd_order],
+            [float(df.loc[df.method == m, "interface_flux_jump"].iloc[0]) for m in dd_order],
+            color=["#ef8a62", "#fddbc7", "#2166ac"])
+    ax1.set_xlim(ax0.get_xlim())
+    ax1.text(order.index("single_2d_residual"), 0.5, "No\ninterface",
+             transform=ax1.get_xaxis_transform(), ha="center", va="center",
+             color="#42505f", fontsize=8.5, bbox=dict(facecolor="white", edgecolor="none", pad=1))
     ax1.set_yscale("log")
     ax1.set_xticks(xpos)
     ax1.set_xticklabels([LABELS[m] for m in order], rotation=25, ha="right")
@@ -79,7 +87,7 @@ def main():
 
     ref_current = float(df["reference_current"].iloc[0])
     ax2.axhline(ref_current, color="#333333", lw=1.0, ls="--", label="SG reference")
-    ax2.plot(xpos, [float(df.loc[df.method == m, "predicted_current"].iloc[0]) for m in order], marker="o", color="#238b45", label="neural")
+    ax2.plot(xpos, [float(df.loc[df.method == m, "predicted_current"].iloc[0]) for m in order], marker="o", linestyle="none", color="#238b45", label="neural")
     ax2.set_xticks(xpos)
     ax2.set_xticklabels([LABELS[m] for m in order], rotation=25, ha="right")
     ax2.set_ylabel("current")
@@ -88,13 +96,15 @@ def main():
     ax2.grid(True, axis="y", lw=0.4, alpha=0.4)
 
     panels = [
-        (ref_phi, "SG potential", "viridis"),
-        (pred_cons, "conservative residual DD", "viridis"),
-        (np.abs(pred_value - ref_phi), "|error| value DD", "magma"),
-        (np.abs(pred_cons - ref_phi), "|error| conservative DD", "magma"),
+        (ref_phi, r"SG reference $\phi$", "viridis"),
+        (pred_cons, r"Full DD prediction $\phi$", "viridis"),
+        (np.abs(pred_value - ref_phi), r"Values only: $|\phi_{\rm DD}-\phi_{\rm SG}|$", "magma"),
     ]
-    for ax, (z, title, cmap) in zip([ax3, ax4, ax5], panels[:3]):
-        im = ax.imshow(z.T, origin="lower", extent=[0, 1, 0, 1], aspect="auto", cmap=cmap)
+    phi_min = min(ref_phi.min(), pred_cons.min())
+    phi_max = max(ref_phi.max(), pred_cons.max())
+    for ax, (z, title, cmap) in zip([ax3, ax4, ax5], panels):
+        limits = {"vmin": phi_min, "vmax": phi_max} if ax is not ax5 else {"vmin": 0}
+        im = ax.imshow(z.T, origin="lower", extent=[0, 1, 0, 1], aspect="auto", cmap=cmap, **limits)
         ax.set_xlabel("x")
         ax.set_ylabel("y")
         ax.set_title(title)

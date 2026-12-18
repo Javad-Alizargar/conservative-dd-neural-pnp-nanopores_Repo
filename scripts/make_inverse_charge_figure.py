@@ -36,9 +36,13 @@ def main():
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "pdf.fonttype": 42, "ps.fonttype": 42})
     fig, axes = plt.subplots(1, 3, figsize=(11.6, 3.5), constrained_layout=True)
     axes[0].plot(curves["validation_voltages"], curves["clean_validation"], color="#111111", lw=1.8, label="true SG")
-    axes[0].scatter(curves["sparse_voltages"], curves["observed_sparse"], color="#111111", s=28, marker="o", label="sparse noisy data")
+    axes[0].scatter(curves["sparse_voltages"], curves["observed_sparse"],
+                    edgecolors="#111111", facecolors="none", linewidths=1.3, s=96,
+                    marker="o", zorder=5, label="sparse noisy data")
     for mode in ["amplitude_only", "amplitude_center_width"]:
-        axes[0].plot(curves["validation_voltages"], curves[mode], color=COLORS[mode], marker="s", lw=1.1, label=LABELS[mode])
+        axes[0].plot(curves["validation_voltages"], curves[mode], color=COLORS[mode],
+                     marker="s" if mode == "amplitude_only" else "^", markersize=4.5,
+                     lw=1.1, label=LABELS[mode])
     axes[0].set_title("Sparse I-V inversion")
     axes[0].set_xlabel("voltage")
     axes[0].set_ylabel("current")
@@ -48,8 +52,10 @@ def main():
     axes[1].plot(curves["charge_x"], curves["true_charge"], color="#111111", lw=1.8, label="true charge")
     axes[1].plot(curves["charge_x"], curves["prior_charge"], color="#777777", lw=1.0, ls=":", label="prior charge")
     for mode in ["amplitude_only", "amplitude_center_width"]:
-        axes[1].plot(curves["charge_x"], curves[f"charge_{mode}"], color=COLORS[mode], lw=1.1, label=LABELS[mode])
+        axes[1].plot(curves["charge_x"], curves[f"charge_{mode}"], color=COLORS[mode], lw=1.1,
+                     label="all three fitted" if mode == "amplitude_center_width" else LABELS[mode])
     axes[1].set_title("Recovered fixed charge")
+    axes[1].legend(frameon=False, fontsize=7, loc="lower right")
     axes[1].set_xlabel("axial coordinate")
     axes[1].set_ylabel("fixed charge")
     axes[1].grid(True, lw=0.4, alpha=0.45)
@@ -76,7 +82,7 @@ def main():
         r"\label{tab:inverse_charge_recovery}",
         r"\begin{tabular}{lrrrrr}",
         r"\toprule",
-        r"Mode & amplitude & center & width & validation RMSE & cost \\",
+        r"Mode & amplitude & center & width & clean sweep RMSE & cost \\",
         r"\midrule",
     ]
     for _, r in df.iterrows():

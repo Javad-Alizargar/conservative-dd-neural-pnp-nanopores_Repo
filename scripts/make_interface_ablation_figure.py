@@ -6,6 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+from matplotlib.ticker import NullLocator
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,8 +56,11 @@ def main():
     axes[1].set_ylabel("max displacement jump")
     axes[2].set_title("Field accuracy")
     axes[2].set_ylabel("max relative $L_2$ error")
+    ratios = sorted(df["debye_ratio"].unique())
     for ax in axes:
         ax.set_xlabel(r"Debye ratio $\lambda_D/R$")
+        ax.set_xticks(ratios, [f"{ratio:.3f}" for ratio in ratios])
+        ax.xaxis.set_minor_locator(NullLocator())
         ax.grid(True, which="both", lw=0.4, alpha=0.45)
     axes[0].legend(frameon=False, fontsize=7)
     fig.savefig(fig_dir / "figure_04_interface_ablation.pdf", bbox_inches="tight")

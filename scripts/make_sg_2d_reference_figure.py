@@ -53,7 +53,7 @@ def main():
     ax0.axhline(0.0, color="#333333", lw=0.7)
     ax0.axvline(0.0, color="#333333", lw=0.7)
     ax0.set_xlabel("applied voltage")
-    ax0.set_ylabel("cross-section averaged current")
+    ax0.set_ylabel("Axial-mean current")
     ax0.set_title("2D non-manufactured I-V")
     ax0.grid(True, lw=0.4, alpha=0.45)
 

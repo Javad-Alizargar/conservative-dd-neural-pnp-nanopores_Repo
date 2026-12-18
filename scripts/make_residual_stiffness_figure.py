@@ -68,6 +68,8 @@ def main():
     debyes = sorted(summary["debye"].unique(), reverse=True)
     for ax, (metric, ylabel, logy) in zip(axes.ravel(), metrics):
         for method in LABELS:
+            if metric == "median_flux_jump" and method == "single_2d_residual":
+                continue  # The single network has no interface to measure.
             g = summary[summary["method"] == method].sort_values("debye", ascending=False)
             ax.plot(g["debye"], g[metric], marker="o", label=LABELS[method], color=COLORS[method])
         ax.set_xlabel(r"Debye ratio $\lambda_D/R$")
@@ -78,6 +80,7 @@ def main():
             ax.set_yscale("log")
         ax.grid(True, lw=0.4, alpha=0.45)
     axes[0, 0].legend(frameon=False, fontsize=8)
+    axes[0, 1].legend(frameon=False, fontsize=8, loc="center right", title="DD models only", title_fontsize=8)
     fig.savefig(fig_dir / "figure_13_residual_stiffness_sweep.pdf", bbox_inches="tight")
     fig.savefig(fig_dir / "figure_13_residual_stiffness_sweep.png", dpi=300, bbox_inches="tight")
 

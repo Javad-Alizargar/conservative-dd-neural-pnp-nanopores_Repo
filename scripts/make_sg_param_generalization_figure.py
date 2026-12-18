@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LABELS = {
     "single_param": "single parametric",
     "dd_value_param": "DD value parametric",
-    "conservative_dd_param": "conservative DD parametric",
+    "conservative_dd_param": "derivative-supervised DD",
 }
 COLORS = {
     "single_param": "#b4553a",
@@ -42,7 +42,8 @@ def main():
         max_l2 = group[["rel_l2_phi", "rel_l2_cp", "rel_l2_cm"]].max(axis=1)
         axes[0].semilogy(group["voltage"], max_l2, marker="o", color=COLORS[method], label=LABELS[method])
         axes[1].semilogy(group["voltage"], group["relative_current_error"].clip(lower=1e-16), marker="s", color=COLORS[method])
-        axes[2].semilogy(group["voltage"], group["max_flux_jump"].clip(lower=1e-16), marker="^", color=COLORS[method])
+        if method != "single_param":
+            axes[2].semilogy(group["voltage"], group["max_flux_jump"], marker="^", color=COLORS[method])
     axes[0].set_title("Unseen-voltage field error")
     axes[0].set_ylabel("max relative $L_2$")
     axes[1].set_title("Current prediction")
@@ -81,9 +82,10 @@ def main():
     order = ["single_param", "dd_value_param", "conservative_dd_param"]
     summary = sorted(summary, key=lambda r: order.index(r["method"]))
     for r in summary:
+        jump = "---" if r["method"] == "single_param" else f"{r['max_flux_jump']:.2e}"
         lines.append(
             f"{LABELS[r['method']]} & {r['mean_max_l2']:.2e} & {r['max_current_error']:.2e} & "
-            f"{r['max_flux_jump']:.2e} & {r['fit_time_s']:.2e} " + r"\\"
+            f"{jump} & {r['fit_time_s']:.2e} " + r"\\"
         )
     lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table}", ""])
     for out in [table_dir / "table_sg_param_generalization.tex"]:
