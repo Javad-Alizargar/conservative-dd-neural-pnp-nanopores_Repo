@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.residual_pnp_2d import evaluate_against_reference, residual_benchmark_case, train_residual_pnp_2d
-from src.sg_pnp_2d import solve_voltage_2d
+from src.sg_pnp_2d import sg_edge_fluxes, solve_voltage_2d
 
 
 def interpolate_fields(solution, nx, ny, reference_shape):
@@ -39,6 +39,27 @@ def interpolate_fields(solution, nx, ny, reference_shape):
         interpolator = RegularGridInterpolator((x, y), np.asarray(solution[name]), bounds_error=False, fill_value=None)
         fields.append(interpolator(points))
     return np.column_stack(fields).reshape(reference_shape + (3,))
+
+
+def current_on_reference_edges(solution, nx, ny, reference_shape):
+    """Map SG charge flux to the common reference edge/y-node grid.
+
+    Linear extrapolation is used only where the common boundary-adjacent
+    x-edge midpoints lie outside a coarser grid's edge-midpoint span.
+    """
+
+    hx = 1.0 / (nx - 1)
+    hy = 1.0 / (ny - 1)
+    jpx, jmx, _, _ = sg_edge_fluxes(
+        np.asarray(solution["phi"]), np.asarray(solution["cp"]), np.asarray(solution["cm"]), hx, hy
+    )
+    x_edges = (np.arange(nx - 1, dtype=float) + 0.5) / (nx - 1)
+    y_nodes = np.linspace(0.0, 1.0, ny)
+    xr_edges = (np.arange(reference_shape[0] - 1, dtype=float) + 0.5) / (reference_shape[0] - 1)
+    yr_nodes = np.linspace(0.0, 1.0, reference_shape[1])
+    xx, yy = np.meshgrid(xr_edges, yr_nodes, indexing="ij")
+    interpolator = RegularGridInterpolator((x_edges, y_nodes), jpx - jmx, bounds_error=False, fill_value=None)
+    return float(np.mean(interpolator(np.column_stack([xx.ravel(), yy.ravel()]))))
 
 
 def error_metrics(prediction, reference_fields, predicted_current, reference_current):
@@ -75,6 +96,8 @@ def main():
     reference["current"] = float(reference_solution["current"])
     reference_fields = np.stack([np.asarray(reference[name]) for name in ("phi", "cp", "cm")], axis=-1)
     reference_shape = reference_fields.shape[:2]
+    reference_current = current_on_reference_edges(reference_solution, base_case.nx, base_case.ny, reference_shape)
+    reference["current"] = reference_current
     rows = []
     raw_neural_times = []
 
@@ -89,9 +112,8 @@ def main():
             solutions.append(solution)
         median, q1, q3 = median_iqr(times)
         prediction = interpolate_fields(solutions[-1], nx, ny, reference_shape)
-        field_error, current_error = error_metrics(
-            prediction, reference_fields, solutions[-1]["current"], reference_solution["current"]
-        )
+        common_current = current_on_reference_edges(solutions[-1], nx, ny, reference_shape)
+        field_error, current_error = error_metrics(prediction, reference_fields, common_current, reference_current)
         rows.append(
             {
                 "solver": "SG finite volume",
@@ -173,8 +195,9 @@ def main():
         "numpy": np.__version__,
         "scipy": scipy.__version__,
         "threads": 1,
-        "timing_protocol": "warm process; one unmeasured warm-up; end-to-end solver call; 7 SG repeats and 3 repeats for each of 3 neural seeds; excludes imports, reference construction, and post-processing",
+        "timing_protocol": "warm process; one unmeasured warm-up for each SG candidate grid and one seed-41 neural warm-up; 7 SG repeats per grid and 3 complete training-function calls for each of 3 neural seeds; excludes imports, reference construction, and post-processing",
         "reference_grid": "27x17",
+        "current_mapping": "linear interpolation to the common 26x17 x-edge/y-node points; linear extrapolation at the two boundary-adjacent x-edge columns for coarser SG grids",
         "neural_field_target": neural_field_target,
         "neural_current_target": neural_current_target,
         "neural_time_median_s": neural_time[0],

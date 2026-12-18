@@ -63,7 +63,7 @@ def main():
         ("mean_max_rel_l2", "mean max relative L2", True),
         ("median_flux_jump", "median interface flux jump", True),
         ("mean_current_error", "mean relative current error", True),
-        ("mean_time_s", "mean train time (s)", False),
+        ("mean_time_s", "mean optimizer-only time (s)", False),
     ]
     debyes = sorted(summary["debye"].unique(), reverse=True)
     for ax, (metric, ylabel, logy) in zip(axes.ravel(), metrics):
@@ -84,11 +84,11 @@ def main():
     lines = [
         r"\begin{table}[t]",
         r"\centering",
-        r"\caption{Residual-trained 2D neural PNP stiffness sweep on the non-manufactured charged-pore family. Values summarize five random seeds per method and Debye ratio. Field failures denote maximum relative $L_2>0.2$; flux failures denote raw dimensionless interface flux jump $>1$.}",
+        r"\caption{Residual-trained 2D neural PNP stiffness sweep on the non-manufactured charged-pore family. Values summarize five random seeds per method and Debye ratio. Field failures denote maximum relative $L_2>0.2$; flux failures denote raw dimensionless interface flux jump $>1$. Times are optimizer-only intervals; setup, initialization, and evaluation are excluded.}",
         r"\label{tab:residual_stiffness_sweep}",
         r"\begin{tabular}{llrrrrrrr}",
         r"\toprule",
-        r"$\lambda_D/R$ & Method & mean max rel. $L_2$ & median flux jump & mean current err. & time (s) & evals & flux fail rate & field fail rate \\",
+        r"$\lambda_D/R$ & Method & mean max rel. $L_2$ & median flux jump & mean current err. & optimizer time (s) & evals & flux fail rate & field fail rate \\",
         r"\midrule",
     ]
     summary["method_rank"] = summary["method"].map({m: i for i, m in enumerate(METHOD_ORDER)})

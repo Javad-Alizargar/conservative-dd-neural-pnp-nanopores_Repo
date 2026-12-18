@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from src.residual_pnp_2d import fluxes as continuous_fluxes
+from src.residual_pnp_2d import eval_block, fluxes as continuous_fluxes, make_block
 from src.sg_pnp import sg_fluxes
 from src.sg_pnp_2d import sg_edge_fluxes
 
@@ -63,6 +63,12 @@ class FluxSignTests(unittest.TestCase):
 
         for component in continuous_fluxes(vals, ders):
             np.testing.assert_allclose(component, 0.0, atol=0.0, rtol=0.0)
+
+        block = make_block(0.0, 1.0, nx=3, ny=3)
+        coeff = np.zeros((3, block.nfeat))
+        coeff[1, 0] = 5.0
+        with self.assertRaises(FloatingPointError):
+            eval_block(block, coeff, np.asarray([0.5]), np.asarray([0.5]))
 
 
 if __name__ == "__main__":

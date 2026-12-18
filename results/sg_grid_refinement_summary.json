@@ -1,31 +1,32 @@
 {
   "voltage": 1.0,
-  "comparison": "bilinear interpolation onto the 41x25 SG nodes",
+  "field_comparison": "bilinear interpolation onto the 41x25 SG nodes",
+  "current_comparison": "linear mapping to the common 40x25 x-edge/y-node points, with extrapolation at the two boundary-adjacent x-edge columns for coarser grids",
   "continuum_claim": false,
   "rows": [
     {
       "grid": "27x17",
       "reference_grid": "41x25",
-      "current": 2.0247234916041514,
+      "current": 2.024791990939884,
       "rel_l2_phi": 0.0016889091303889008,
       "rel_l2_cp": 0.0005369861712223898,
       "rel_l2_cm": 0.00046694021813442827,
       "max_rel_l2": 0.0016889091303889008,
-      "relative_current_difference": 0.0001253136269551703,
+      "relative_current_difference": 9.148641444131324e-05,
       "nfev": 5,
-      "wall_time_s": 2.4094565419945866
+      "wall_time_s": 2.4164687499869615
     },
     {
       "grid": "33x21",
       "reference_grid": "41x25",
-      "current": 2.0248754913530416,
+      "current": 2.024904453612835,
       "rel_l2_phi": 0.0011377027885241407,
       "rel_l2_cp": 0.0003471067163781685,
       "rel_l2_cm": 0.0003185549998064385,
       "max_rel_l2": 0.0011377027885241407,
-      "relative_current_difference": 5.025117922810359e-05,
+      "relative_current_difference": 3.594866802210264e-05,
       "nfev": 5,
-      "wall_time_s": 9.476597915985622
+      "wall_time_s": 9.878460333042312
     },
     {
       "grid": "41x25",
@@ -37,7 +38,7 @@
       "max_rel_l2": 0.0,
       "relative_current_difference": 0.0,
       "nfev": 5,
-      "wall_time_s": 34.15083225001581
+      "wall_time_s": 34.884682125004474
     }
   ]
 }

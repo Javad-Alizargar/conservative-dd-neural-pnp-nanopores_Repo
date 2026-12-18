@@ -117,8 +117,11 @@ def eval_block(block, coeff, x, y):
     raw_xx = np.column_stack([fxx @ coeff[j] for j in range(3)])
     raw_yy = np.column_stack([fyy @ coeff[j] for j in range(3)])
     phi = raw[:, 0]
-    up = np.clip(raw[:, 1], -5.0, 5.0)
-    um = np.clip(raw[:, 2], -5.0, 5.0)
+    log_concentrations = raw[:, 1:]
+    if np.any(np.abs(log_concentrations) >= 5.0):
+        raise FloatingPointError("log-concentration guard reached; residual derivatives would be inconsistent")
+    up = raw[:, 1]
+    um = raw[:, 2]
     cp = np.exp(up)
     cm = np.exp(um)
     vals = {"phi": phi, "up": up, "um": um, "cp": cp, "cm": cm}
@@ -345,6 +348,17 @@ def axial_current_imbalance(result: NeuralPNP2DResult):
     return absolute, float(relative)
 
 
+def sg_edge_midpoint_current(result: NeuralPNP2DResult, reference_shape):
+    """Evaluate neural charge current with the SG x-edge/y-node functional."""
+
+    nx, ny = (int(reference_shape[0]), int(reference_shape[1]))
+    x_edges = (np.arange(nx - 1, dtype=float) + 0.5) / (nx - 1)
+    y_nodes = np.linspace(0.0, 1.0, ny)
+    xx, yy = np.meshgrid(x_edges, y_nodes, indexing="ij")
+    _, flux = predict_result(result, xx.ravel(), yy.ravel())
+    return float(np.mean(flux[:, 0] - flux[:, 2]))
+
+
 def evaluate_against_reference(result: NeuralPNP2DResult, reference_state):
     phi_ref = np.asarray(reference_state["phi"])
     cp_ref = np.asarray(reference_state["cp"])
@@ -352,15 +366,16 @@ def evaluate_against_reference(result: NeuralPNP2DResult, reference_state):
     x = np.linspace(0.0, 1.0, phi_ref.shape[0])
     y = np.linspace(0.0, 1.0, phi_ref.shape[1])
     xx, yy = np.meshgrid(x, y, indexing="ij")
-    pred, flux = predict_result(result, xx.ravel(), yy.ravel())
+    pred, _ = predict_result(result, xx.ravel(), yy.ravel())
     ref = np.column_stack([phi_ref.ravel(), cp_ref.ravel(), cm_ref.ravel()])
     err = pred - ref
     rel_l2 = np.sqrt(np.sum(err**2, axis=0) / np.maximum(np.sum(ref**2, axis=0), 1e-14))
     max_linf = np.max(np.abs(err), axis=0)
     flux_jump, value_jump = interface_flux_jump(result)
     current_imbalance, relative_current_imbalance = axial_current_imbalance(result)
-    current = float(np.mean(flux[:, 0] - flux[:, 2]))
+    current = sg_edge_midpoint_current(result, phi_ref.shape)
     ref_current = float(reference_state.get("current", np.nan)) if isinstance(reference_state, dict) else np.nan
+    relative_current_error = abs(current - ref_current) / max(abs(ref_current), 1e-14)
     return {
         "method": result.method,
         "max_rel_l2": float(np.max(rel_l2)),
@@ -372,6 +387,8 @@ def evaluate_against_reference(result: NeuralPNP2DResult, reference_state):
         "interface_value_jump": value_jump,
         "predicted_current": current,
         "reference_current": ref_current,
+        "relative_current_error": float(relative_current_error),
+        "log_guard_active": False,
         "weighted_residual_rms": float(np.sqrt(2.0 * result.cost / max(result.n_residuals, 1))),
         "axial_current_imbalance": current_imbalance,
         "relative_axial_current_imbalance": relative_current_imbalance,

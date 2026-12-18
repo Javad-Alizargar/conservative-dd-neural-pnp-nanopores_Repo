@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.residual_pnp_2d import residual_benchmark_case
-from src.sg_pnp_2d import solve_voltage_2d
+from src.sg_pnp_2d import sg_edge_fluxes, solve_voltage_2d
 
 
 def interpolate_fields(solution, shape, reference_shape):
@@ -36,6 +36,22 @@ def interpolate_fields(solution, shape, reference_shape):
     )
 
 
+def current_on_reference_edges(solution, shape, reference_shape):
+    """Map charge flux to reference edges, extrapolating only at outer edge columns."""
+    hx = 1.0 / (shape[0] - 1)
+    hy = 1.0 / (shape[1] - 1)
+    jpx, jmx, _, _ = sg_edge_fluxes(
+        np.asarray(solution["phi"]), np.asarray(solution["cp"]), np.asarray(solution["cm"]), hx, hy
+    )
+    x_edges = (np.arange(shape[0] - 1, dtype=float) + 0.5) / (shape[0] - 1)
+    y_nodes = np.linspace(0.0, 1.0, shape[1])
+    xr_edges = (np.arange(reference_shape[0] - 1, dtype=float) + 0.5) / (reference_shape[0] - 1)
+    yr_nodes = np.linspace(0.0, 1.0, reference_shape[1])
+    xx, yy = np.meshgrid(xr_edges, yr_nodes, indexing="ij")
+    interpolator = RegularGridInterpolator((x_edges, y_nodes), jpx - jmx, bounds_error=False, fill_value=None)
+    return float(np.mean(interpolator(np.column_stack([xx.ravel(), yy.ravel()]))))
+
+
 def main():
     case = residual_benchmark_case()
     grids = [(27, 17), (33, 21), (41, 25)]
@@ -48,6 +64,7 @@ def main():
 
     reference_shape = grids[-1]
     reference = solutions[reference_shape]
+    reference_current = current_on_reference_edges(reference, reference_shape, reference_shape)
     reference_fields = np.column_stack(
         [np.asarray(reference[name]).ravel() for name in ("phi", "cp", "cm")]
     )
@@ -59,12 +76,13 @@ def main():
             np.sum((prediction - reference_fields) ** 2, axis=0)
             / np.maximum(np.sum(reference_fields**2, axis=0), 1e-14)
         )
-        relative_current = abs(solution["current"] - reference["current"]) / max(abs(reference["current"]), 1e-14)
+        common_current = current_on_reference_edges(solution, shape, reference_shape)
+        relative_current = abs(common_current - reference_current) / max(abs(reference_current), 1e-14)
         rows.append(
             {
                 "grid": f"{shape[0]}x{shape[1]}",
                 "reference_grid": f"{reference_shape[0]}x{reference_shape[1]}",
-                "current": float(solution["current"]),
+                "current": common_current,
                 "rel_l2_phi": float(relative_l2[0]),
                 "rel_l2_cp": float(relative_l2[1]),
                 "rel_l2_cm": float(relative_l2[2]),
@@ -85,7 +103,8 @@ def main():
         json.dumps(
             {
                 "voltage": 1.0,
-                "comparison": "bilinear interpolation onto the 41x25 SG nodes",
+                "field_comparison": "bilinear interpolation onto the 41x25 SG nodes",
+                "current_comparison": "linear mapping to the common 40x25 x-edge/y-node points, with extrapolation at the two boundary-adjacent x-edge columns for coarser grids",
                 "continuum_claim": False,
                 "rows": rows,
             },

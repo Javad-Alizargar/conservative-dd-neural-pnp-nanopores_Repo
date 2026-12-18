@@ -53,10 +53,41 @@ def validate_stiffness() -> None:
         raise RuntimeError("stiffness sweep must contain 60 unique cases")
 
 
+def validate_current_metrics() -> None:
+    path = ROOT / "results" / "residual_2d_pnp_metrics.csv"
+    with path.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    if "relative_current_error" not in rows[0]:
+        raise RuntimeError("residual metrics must include relative_current_error")
+    for row in rows:
+        if row.get("log_guard_active") != "False":
+            raise RuntimeError(f"log-concentration guard was not recorded inactive for {row['method']}")
+        predicted = float(row["predicted_current"])
+        reference = float(row["reference_current"])
+        reported = float(row["relative_current_error"])
+        expected = abs(predicted - reference) / max(abs(reference), 1e-14)
+        if not math.isclose(reported, expected, rel_tol=2e-13, abs_tol=1e-15):
+            raise RuntimeError(f"inconsistent current error for {row['method']}")
+
+    matched = json.loads((ROOT / "results" / "matched_accuracy_efficiency_summary.json").read_text(encoding="utf-8"))
+    if matched.get("reference_grid") != "27x17" or "current_mapping" not in matched:
+        raise RuntimeError("matched-cost summary must document the common current mapping")
+    refinement = json.loads((ROOT / "results" / "sg_grid_refinement_summary.json").read_text(encoding="utf-8"))
+    if "field_comparison" not in refinement or "current_comparison" not in refinement:
+        raise RuntimeError("SG refinement summary must document both field and current mappings")
+
+    stiffness_path = ROOT / "results" / "residual_stiffness_sweep.csv"
+    with stiffness_path.open(newline="", encoding="utf-8") as handle:
+        stiffness_rows = list(csv.DictReader(handle))
+    if any(row.get("log_guard_active") != "False" for row in stiffness_rows):
+        raise RuntimeError("all stiffness runs must record the log-concentration guard as inactive")
+
+
 def main() -> None:
     n_json = validate_json()
     n_csv = validate_csv()
     validate_stiffness()
+    validate_current_metrics()
     print(f"release validation passed: {n_json} JSON files, {n_csv} result CSV files, 60 stiffness cases")
 
 

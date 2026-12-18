@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2 — 2026-12-18
+
+- Evaluate neural and SG currents with the same SG x-edge-midpoint/y-node arithmetic functional, documenting the boundary-column extrapolation used when coarse SG grids are mapped to a finer assessment grid.
+- Regenerate the residual-2D, stiffness-sweep, and matched-accuracy outputs affected by current evaluation.
+- Replace log-concentration clipping with a fail-fast guard and record that it remains inactive in every reported residual run.
+- Distinguish the stronger-charge, reduced-budget stiffness family from the smoother default residual benchmark.
+- Qualify the application-facing and residual-assessment 2D SG configurations separately.
+- Specify that the tapered-coordinate bridge uses the physical fixed-radius axial derivative at interfaces.
+- Adopt ``Interface-Conservative'' consistently in the package and manuscript title.
+
 ## 0.2.1 — 2026-12-18
 
 - Align the manuscript title and package metadata with assessment against a practical discrete SG reference.
