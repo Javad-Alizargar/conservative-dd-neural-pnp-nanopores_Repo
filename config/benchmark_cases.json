@@ -1,8 +1,9 @@
 {
-  "title": "Manufactured and application-facing 1D Poisson-Nernst-Planck nanopore benchmarks",
+  "title": "Manufactured and application-facing 1D and 2D Poisson-Nernst-Planck nanopore benchmarks",
   "debye_ratios": [0.12, 0.08, 0.05, 0.035],
   "wall_potential_amplitude": 1.5,
   "methods": ["single_pinn", "dd_pinn", "conservative_dd_pinn"],
+  "legacy_identifier_note": "The *_pinn identifiers are retained for file compatibility; the default 1D workflow is a reference-supervised fixed-feature exact-field projection, not PDE-residual PINN training.",
   "domain": [0.0, 1.0],
   "dd_interfaces": [0.18, 0.82],
   "fields": ["electrostatic_potential", "cation_concentration", "anion_concentration"],
@@ -12,10 +13,22 @@
     "species_flux_jump",
     "value_jump",
     "displacement_jump",
-    "training_time",
-    "inference_time",
-    "parameter_memory"
+    "train_time_s",
+    "inference_time_s",
+    "memory_kb"
   ],
+  "controlled_1d_projection": {
+    "classification": "reference-supervised exact-field projection diagnostic",
+    "basis_per_field": "1, local coordinate, and 10 fixed tanh features",
+    "hidden_weight_distribution": "Normal(0, 2.5)",
+    "bias_distribution": "Uniform(-1, 1)",
+    "seed": 7,
+    "block_feature_seeds": [7, 108, 209],
+    "samples_per_block": 26,
+    "local_sample_fraction_range": [0.02, 0.98],
+    "residual_multipliers": {"interior_exact_value": 1.0, "endpoint_value": 40.0, "interface_value": 80.0, "interface_displacement": 200.0, "interface_species_flux": 200.0},
+    "optimizer": {"name": "SciPy least_squares TRF", "max_nfev": 250, "ftol": 1e-11, "xtol": 1e-11, "gtol": 1e-11, "x_scale": "jac"}
+  },
   "application_benchmark": {
     "name": "asymmetric charged-pore Scharfetter-Gummel rectification",
     "grid_points": 161,
@@ -27,12 +40,14 @@
     "diagnostics": ["current", "rectification_ratio", "mean_species_fluxes", "flux_variation", "residual_norm"]
   },
   "sg_neural_snapshot_bridge": {
+    "classification": "reference-supervised value fit with coupled predicted interface traces",
     "reference": "Scharfetter-Gummel finite-volume solution",
     "voltage": 2.0,
     "methods": ["single_snapshot", "dd_value_snapshot", "conservative_dd_snapshot"],
     "diagnostics": ["relative_L2_error", "interface_value_jump", "interface_flux_jump", "fit_time"]
   },
   "sg_voltage_generalization": {
+    "classification": "reference-supervised parametric surrogate with exact derivative targets at artificial interfaces; not a residual PNP solve",
     "reference": "Scharfetter-Gummel finite-volume solutions",
     "train_voltages": [-4.0, -3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0],
     "test_voltages": [-3.5, -1.5, 1.5, 3.5],
@@ -41,13 +56,19 @@
   },
   "statistical_robustness": {
     "seeds": "integers 7 through 26",
-    "benchmarks": ["manufactured_stiff_debye_0.035", "sg_snapshot_voltage_2"],
+    "benchmarks": [
+      {"benchmark": "manufactured_stiff", "case": "debye_0.035"},
+      {"benchmark": "sg_snapshot", "case": "voltage_2"}
+    ],
+    "manufactured_methods": ["dd_pinn", "dd_value_displacement", "dd_value_species_gradient", "conservative_dd_pinn"],
+    "sg_methods": ["dd_value_snapshot", "conservative_dd_snapshot"],
     "diagnostics": ["mean", "standard_deviation", "median", "worst_case", "failure_rate_flux_jump_gt_1"]
   },
   "inverse_fixed_charge_recovery": {
     "reference": "Scharfetter-Gummel finite-volume current-voltage observations",
     "observed_voltages": [-4.0, -2.0, 2.0, 4.0],
     "noise_level": 0.015,
+    "seed": 31,
     "unknowns": ["fixed_charge_amplitude", "fixed_charge_center", "fixed_charge_width"],
     "method": "local finite-volume sensitivity recovery around biased prior",
     "diagnostics": ["parameter_error", "current_rmse", "validation_rmse"]
@@ -57,6 +78,7 @@
     "domain": [0.0, 1.0, 0.0, 1.0],
     "dd_interfaces": [0.25, 0.75],
     "methods": ["single_2d", "dd_value_2d", "conservative_dd_2d"],
+    "seed": 13,
     "fields": ["electrostatic_potential", "cation_concentration", "anion_concentration"],
     "diagnostics": ["relative_L2_error", "L_infinity_error", "interface_flux_jump", "interface_value_jump", "fit_time"]
   },
@@ -71,15 +93,55 @@
   "residual_trained_2d_pnp": {
     "reference": "smoother non-manufactured two-dimensional Scharfetter-Gummel finite-volume PNP solution",
     "voltage": 1.0,
+    "seed": 41,
+    "max_nfev": 340,
+    "sample_scale": 1.0,
+    "domain": [0.0, 1.0, 0.0, 1.0],
+    "debye_ratio": 0.18,
+    "reservoirs": {"left_potential": 0.5, "right_potential": -0.5, "left_concentration": 1.0, "right_concentration": 1.0},
+    "fixed_charge": {"amplitude": -0.85, "center": [0.34, 0.50], "width": [0.22, 0.38], "wall_amplitude": -0.15, "wall_width": 0.09},
+    "subdomains": [[0.0, 0.33], [0.33, 0.67], [0.67, 1.0]],
+    "centers": {"single_regular": [9, 7], "dd_regular_per_block": [7, 6], "pore_x": [0.28, 0.34, 0.40], "pore_y": [0.36, 0.50, 0.64, 0.06, 0.94], "wall_y": [0.04, 0.96], "sigma_formula": "0.22 * (block_width + 0.28)"},
+    "collocation": {"single_interior": 260, "dd_interior_per_block": 115, "points_per_physical_boundary": 28, "points_per_interface": 35, "dd_block_seeds": [41, 58, 75]},
+    "residual_multipliers": {"transport_each": 0.040, "poisson": 1.0, "reservoir_potential": 18.0, "reservoir_log_concentration": 12.0, "wall_species_flux": 3.0, "wall_potential_derivative": 2.0, "interface_potential": 14.0, "interface_log_concentration": 8.0, "interface_potential_derivative": 4.0, "interface_species_flux": 5.0},
+    "optimizer_tolerances": {"ftol": 5e-8, "xtol": 5e-8, "gtol": 5e-8, "x_scale": "jac"},
     "methods": ["single_2d_residual", "dd_value_2d_residual", "dd_partial_2d_residual", "dd_conservative_2d_residual"],
     "training_data": ["PDE residuals", "reservoir boundary conditions", "wall no-flux conditions", "domain-decomposition interface constraints"],
     "diagnostics": ["relative_L2_error", "L_infinity_error", "interface_flux_jump", "current_error", "train_time", "parameters", "optimizer_evaluations"]
   },
   "residual_stiffness_sweep": {
     "reference": "same non-manufactured two-dimensional charged-pore SG finite-volume family with varied Debye ratio",
-    "debye_ratios": [0.5, 0.4, 0.3],
-    "seeds": [41, 42],
+    "grid": [27, 17],
+    "voltage": 1.0,
+    "debye_ratios": [0.30, 0.20, 0.15, 0.10],
+    "seeds": [41, 42, 43, 44, 45],
     "methods": ["single_2d_residual", "dd_value_2d_residual", "dd_conservative_2d_residual"],
-    "diagnostics": ["mean_relative_L2_error", "median_interface_flux_jump", "mean_current_error", "training_time", "flux_failure_rate"]
+    "max_nfev": 35,
+    "sample_scale": 0.32,
+    "flux_failure_threshold": 1.0,
+    "field_failure_threshold": 0.2,
+    "diagnostics": ["mean_relative_L2_error", "median_raw_interface_flux_jump", "mean_relative_current_error", "training_time", "flux_failure_rate"]
+  },
+  "axisymmetric_projection_bridge": {
+    "classification": "reference-supervised manufactured exact-field projection diagnostic",
+    "geometry": {"z": [0.0, 1.0], "radius": "0.35 + 0.30*z", "computational_radius": "eta = r/R(z)"},
+    "debye_ratio": 0.18,
+    "subdomain_counts": [1, 2, 3, 5],
+    "seed": 101,
+    "samples_per_block": [30, 20],
+    "regular_centers_per_block": [7, 6],
+    "residual_multipliers": {"exact_field_value": 10.0, "interface_value": 20.0, "interface_species_flux": 30.0, "interface_displacement": 5.0},
+    "optimizer": {"max_nfev": 40, "ftol": 1e-10, "xtol": 1e-10, "gtol": 1e-10, "x_scale": "jac"}
+  },
+  "matched_accuracy_efficiency": {
+    "voltage": 1.0,
+    "reference_grid": [27, 17],
+    "sg_candidate_grids": [[13, 9], [17, 11], [21, 13], [25, 15]],
+    "sg_repeats": 7,
+    "neural_seeds": [41, 42, 43],
+    "neural_repeats_per_seed": 3,
+    "threads": 1,
+    "timing_scope": "warm process, one unmeasured warm-up, complete solver call; excludes imports, reference construction, and post-processing",
+    "matching_rule": "smallest SG grid whose field and relative-current errors do not exceed the medians across the three neural seeds"
   }
 }

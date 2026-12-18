@@ -43,7 +43,7 @@ def main():
     fieldnames = list(rows[0].keys())
     for out in [result_dir / "residual_2d_pnp_metrics.csv", table_dir / "residual_2d_pnp_metrics.csv"]:
         with out.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=fieldnames)
+            writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
     with (result_dir / "residual_2d_pnp_models.pkl").open("wb") as handle:

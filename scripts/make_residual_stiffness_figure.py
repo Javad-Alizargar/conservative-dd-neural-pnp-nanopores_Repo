@@ -12,7 +12,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 
 LABELS = {
-    "single_2d_residual": "single PINN",
+    "single_2d_residual": "single residual model",
     "dd_value_2d_residual": "value DD",
     "dd_conservative_2d_residual": "conservative DD",
 }
@@ -84,7 +84,7 @@ def main():
     lines = [
         r"\begin{table}[t]",
         r"\centering",
-        r"\caption{Residual-trained 2D neural PNP stiffness sweep on the non-manufactured charged-pore family. Values summarize five random seeds per method and Debye ratio. Field failures denote mean maximum relative $L_2>0.2$; flux failures denote normalized interface flux jump $>1$.}",
+        r"\caption{Residual-trained 2D neural PNP stiffness sweep on the non-manufactured charged-pore family. Values summarize five random seeds per method and Debye ratio. Field failures denote maximum relative $L_2>0.2$; flux failures denote raw dimensionless interface flux jump $>1$.}",
         r"\label{tab:residual_stiffness_sweep}",
         r"\begin{tabular}{llrrrrrrr}",
         r"\toprule",

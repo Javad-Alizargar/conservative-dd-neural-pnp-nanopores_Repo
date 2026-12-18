@@ -1,22 +1,18 @@
-# Conservative Domain-Decomposed Neural Collocation for Stiff Nanopore PNP Transport
+# Conservative Domain-Decomposed Neural Collocation for Verified Stiff Nanopore PNP Transport
 
-This repository contains the reproducibility package for the manuscript:
+Reproducibility package for the manuscript submitted to *Computers & Mathematics with Applications* (CAMWA).
 
-**Conservative Domain-Decomposed Neural Collocation for Stiff Nanopore PNP Transport**
+The package separates three evidence classes:
 
-The package is designed for reviewer inspection and public archival. It contains only the code, configuration, and compact processed outputs needed to verify the reported numerical evidence. It does **not** contain manuscript source files, journal-submitted figures, supplementary PDFs, cover letters, private notes, API keys, raw literature API dumps, or submission-history material.
+1. **Reference-supervised fixed-feature diagnostics** isolate representation and artificial-interface effects. The legacy `*_pinn` identifiers in the 1D filenames are retained only for backward compatibility; those default runs are not PDE-residual PINNs.
+2. **Direct residual-trained neural PNP solves** use governing-equation, reservoir, wall, and interface residuals; SG fields are reserved for assessment.
+3. **Scharfetter–Gummel (SG) finite-volume references** provide locally conservative application-facing calculations.
 
-## Contents
-
-- `src/`: solver, surrogate, reference, and post-processing modules.
-- `scripts/`: benchmark and figure/table regeneration scripts.
-- `config/benchmark_cases.json`: benchmark definitions, solver settings, and random seeds.
-- `results/`: compact processed CSV/JSON outputs used by the regeneration scripts.
-- `tables/`: processed CSV summaries used to verify numerical values.
+Version 0.2.0 corrects the electromigration sign/pairing in the SG and residual-2D workflows, replaces exact derivative interface targets in the controlled and SG-snapshot diagnostics with coupled predicted traces, and regenerates every affected result. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Environment
 
-Tested with Python 3.10+.
+Python 3.10 or newer is supported. The reviewed local stack was Python 3.14.7, NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2, matplotlib 3.11.2, and pytest 9.2.0.
 
 ```bash
 python -m venv .venv
@@ -24,58 +20,93 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Fast Verification
+## Fast structural verification
 
-These commands regenerate the central main-manuscript evidence locally. Generated figures are intentionally not stored in this repository until the scripts are run.
+These checks do not rerun the expensive sweep:
 
 ```bash
+python -m pytest -q
+python scripts/validate_release.py
+```
+
+The tests cover SG/continuous flux direction and Boltzmann equilibrium plus independent manufactured-source residual checks. The release validator parses all JSON/CSV outputs, checks finite values, compares paired `results/` and `tables/` CSVs, and verifies the 60 unique stiffness cases.
+
+## Central manuscript workflows
+
+Generated figures are written to `figures/` and are intentionally excluded from the archive because the scripts reproduce them.
+
+```bash
+# Controlled exact-field projection and interface ablation
 python scripts/run_benchmarks.py
 python scripts/make_benchmark_figures.py
 python scripts/run_interface_ablation.py
 python scripts/make_interface_ablation_figure.py
-python scripts/run_statistical_robustness.py
-python scripts/make_statistical_robustness_figure.py
-python scripts/run_sg_2d_reference.py
+
+# Direct non-manufactured residual-trained 2D comparison (~1–2 min)
 python scripts/run_residual_2d_pnp.py
 python scripts/make_residual_2d_pnp_figure.py
+
+# Corrected SG current–voltage and 2D references
+python scripts/run_sg_rectification.py
+python scripts/make_sg_rectification_figure.py
+python scripts/run_sg_2d_reference.py
+python scripts/make_sg_2d_reference_figure.py
+
+# Predicted-trace SG snapshot and repeated-seed checks
+python scripts/run_sg_neural_snapshot.py
+python scripts/make_sg_neural_snapshot_figure.py
+python scripts/run_statistical_robustness.py
+python scripts/make_statistical_robustness_figure.py
+
+# Tapered-axisymmetric supervised geometry bridge and subdomain scaling
+python scripts/run_axisymmetric_pnp.py
+python scripts/make_axisymmetric_pnp_figure.py
+
+# Warmed, one-thread matched-accuracy timing (~2 min on the reviewed M1)
+python scripts/run_matched_accuracy_efficiency.py
+```
+
+The 60-case five-seed stiffness sweep is deliberately separate because it took about 16 minutes on the reviewed Apple M1:
+
+```bash
 python scripts/run_residual_stiffness_sweep.py
 python scripts/make_residual_stiffness_figure.py
 ```
 
-## Full Regeneration
+Many sweep runs reach the 35-evaluation cap. The stored field/flux diagnostics remain valid, but the package does not claim universal optimizer convergence.
 
-The supplementary evidence can be regenerated locally with:
+## Supporting workflows
 
 ```bash
 python scripts/run_reference_fd.py
 python scripts/make_reference_fd_figure.py
-python scripts/run_sg_rectification.py
-python scripts/make_sg_rectification_figure.py
-python scripts/run_sg_neural_snapshot.py
-python scripts/make_sg_neural_snapshot_figure.py
 python scripts/run_sg_param_generalization.py
 python scripts/make_sg_param_generalization_figure.py
 python scripts/run_inverse_charge.py
 python scripts/make_inverse_charge_figure.py
 python scripts/run_2d_manufactured.py
 python scripts/make_2d_manufactured_figure.py
-python scripts/make_sg_2d_reference_figure.py
 ```
 
-## Reproducibility Target
+The voltage-parametric surrogate is reference-supervised and uses reference-derivative targets at interfaces. It is a supporting interpolation diagnostic, not direct evidence for the predicted-flux interface loss.
 
-A reviewer should be able to:
+## Configuration and outputs
 
-1. inspect all benchmark configurations and random seeds;
-2. rerun manufactured, finite-volume, residual-trained, and inverse tests;
-3. regenerate all reported figures and tables locally from scripts;
-4. verify interface flux jumps, current errors, field errors, and failure-rate diagnostics;
-5. compare generated outputs with the processed CSV/JSON files included here.
+- `config/benchmark_cases.json` records classification, geometry, seeds, centers, sample counts, residual multipliers, optimizer limits, timing protocol, and failure thresholds.
+- `src/` contains the SG, direct-residual, controlled projection, axisymmetric, surrogate, and inverse modules.
+- `results/` contains compact numerical CSV/JSON outputs.
+- `tables/` mirrors the result CSVs used for manuscript checks.
+- `scripts/` contains all run, plotting, timing, and release-validation entry points.
+- `.github/workflows/ci.yml` runs the unit and release checks on pushes and pull requests.
 
-## Notes
+Interface flux jumps are raw dimensionless maximum trace differences, not normalized values. They are not applicable to single-domain models. Currents are dimensionless arithmetic averages of the charge flux `J_+ - J_-` over the native solver quadrature.
 
-Some residual-trained scripts are intentionally compact research benchmarks, not production solvers. The manuscript claims are limited to the reported parameter ranges and diagnostics. Large exploratory checkpoints and journal-submitted visual files are excluded; scripts regenerate required intermediate and figure files when needed.
+## Scope
+
+The numerical implementation solves steady electrodiffusion only. It does not solve fluid velocity, pressure, or coupled PNP–Navier–Stokes flow. “Conservative neural DD” means artificial-interface flux/displacement matching, not finite-volume balance around every collocation point. The axisymmetric study is a manufactured, reference-supervised geometry-transfer diagnostic.
 
 ## Citation
 
-Before journal submission, archive a tagged GitHub release on Zenodo or Mendeley Data and replace the placeholder DOI in `CITATION.cff` with the assigned DOI.
+Source repository: <https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo>
+
+The v0.2.0 version-specific Zenodo DOI is recorded in `CITATION.cff`; the version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>.

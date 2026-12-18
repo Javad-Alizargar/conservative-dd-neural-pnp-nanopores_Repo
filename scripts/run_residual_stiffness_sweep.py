@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run final 2D residual-trained stiffness sweep for JCP revision."""
+"""Run the final 2D residual-trained stiffness sweep for the CAMWA revision."""
 
 from __future__ import annotations
 
@@ -59,17 +59,15 @@ def main():
                 row["flux_failure"] = row["interface_flux_jump"] > 1.0
                 row["field_failure"] = row["max_rel_l2"] > 0.2
                 rows.append(row)
-                fieldnames = list(row.keys())
-                for out in [csv_path, table_csv_path]:
-                    write_header = not out.exists()
-                    with out.open("a", newline="", encoding="utf-8") as handle:
-                        writer = csv.DictWriter(handle, fieldnames=fieldnames)
-                        if write_header:
-                            writer.writeheader()
-                        writer.writerow(row)
                 if seed == seeds[0]:
                     models[f"{method}_debye_{debye}"] = result
                 print(method, "debye", debye, "seed", seed, row)
+    fieldnames = list(rows[0].keys())
+    for out in [csv_path, table_csv_path]:
+        with out.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
     (result_dir / "residual_stiffness_references.json").write_text(json.dumps(refs), encoding="utf-8")
     with (result_dir / "residual_stiffness_models.pkl").open("wb") as handle:
         pickle.dump(models, handle)

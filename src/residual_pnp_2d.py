@@ -28,6 +28,7 @@ class NeuralPNP2DResult:
     voltage: float
     train_time_s: float
     nfev: int
+    n_residuals: int
     cost: float
     success: bool
 
@@ -136,10 +137,14 @@ def eval_block(block, coeff, x, y):
 
 
 def fluxes(vals, ders):
-    jpx = -vals["cp"] * (ders["up_x"] - ders["phi_x"])
-    jpy = -vals["cp"] * (ders["up_y"] - ders["phi_y"])
-    jmx = -vals["cm"] * (ders["um_x"] + ders["phi_x"])
-    jmy = -vals["cm"] * (ders["um_y"] + ders["phi_y"])
+    # cp and cm denote the positive- and negative-valence concentrations.
+    # With cp=exp(up) and cm=exp(um), the nondimensional fluxes are
+    # J_+ = -cp (grad(up) + grad(phi)) and
+    # J_- = -cm (grad(um) - grad(phi)).
+    jpx = -vals["cp"] * (ders["up_x"] + ders["phi_x"])
+    jpy = -vals["cp"] * (ders["up_y"] + ders["phi_y"])
+    jmx = -vals["cm"] * (ders["um_x"] - ders["phi_x"])
+    jmy = -vals["cm"] * (ders["um_y"] - ders["phi_y"])
     return jpx, jpy, jmx, jmy
 
 
@@ -147,16 +152,16 @@ def pde_residual(vals, ders, x, y, case):
     cp = vals["cp"]
     cm = vals["cm"]
     divp = -cp * (
-        ders["up_x"] * (ders["up_x"] - ders["phi_x"])
-        + ders["up_y"] * (ders["up_y"] - ders["phi_y"])
+        ders["up_x"] * (ders["up_x"] + ders["phi_x"])
+        + ders["up_y"] * (ders["up_y"] + ders["phi_y"])
         + ders["up_lap"]
-        - ders["phi_lap"]
+        + ders["phi_lap"]
     )
     divm = -cm * (
-        ders["um_x"] * (ders["um_x"] + ders["phi_x"])
-        + ders["um_y"] * (ders["um_y"] + ders["phi_y"])
+        ders["um_x"] * (ders["um_x"] - ders["phi_x"])
+        + ders["um_y"] * (ders["um_y"] - ders["phi_y"])
         + ders["um_lap"]
-        + ders["phi_lap"]
+        - ders["phi_lap"]
     )
     poisson = -(case.debye**2) * ders["phi_lap"] - (cp - cm + fixed_charge_eval(x, y, case))
     return divp, divm, poisson
@@ -273,7 +278,17 @@ def train_residual_pnp_2d(method, case=None, voltage=1.0, seed=41, max_nfev=340,
         x_scale="jac",
     )
     train_time = perf_counter() - tic
-    return NeuralPNP2DResult(method, blocks, unpack_coeffs(opt.x, blocks), voltage, train_time, int(opt.nfev), float(opt.cost), bool(opt.success))
+    return NeuralPNP2DResult(
+        method,
+        blocks,
+        unpack_coeffs(opt.x, blocks),
+        voltage,
+        train_time,
+        int(opt.nfev),
+        int(opt.fun.size),
+        float(opt.cost),
+        bool(opt.success),
+    )
 
 
 def find_block(result: NeuralPNP2DResult, x):
@@ -313,6 +328,23 @@ def interface_flux_jump(result: NeuralPNP2DResult):
     return float(max(jumps)), float(max(value_jumps))
 
 
+def axial_current_imbalance(result: NeuralPNP2DResult):
+    """Return absolute and relative cross-section current variation."""
+
+    x_sections = np.linspace(0.0, 1.0, 81)
+    y = np.linspace(0.0, 1.0, 101)
+    currents = []
+    for x_section in x_sections:
+        x = np.full_like(y, x_section)
+        _, flux = predict_result(result, x, y)
+        currents.append(float(np.mean(flux[:, 0] - flux[:, 2])))
+    currents = np.asarray(currents)
+    mean_current = float(np.mean(currents))
+    absolute = float(np.max(np.abs(currents - mean_current)))
+    relative = absolute / max(abs(mean_current), 1e-14)
+    return absolute, float(relative)
+
+
 def evaluate_against_reference(result: NeuralPNP2DResult, reference_state):
     phi_ref = np.asarray(reference_state["phi"])
     cp_ref = np.asarray(reference_state["cp"])
@@ -326,6 +358,7 @@ def evaluate_against_reference(result: NeuralPNP2DResult, reference_state):
     rel_l2 = np.sqrt(np.sum(err**2, axis=0) / np.maximum(np.sum(ref**2, axis=0), 1e-14))
     max_linf = np.max(np.abs(err), axis=0)
     flux_jump, value_jump = interface_flux_jump(result)
+    current_imbalance, relative_current_imbalance = axial_current_imbalance(result)
     current = float(np.mean(flux[:, 0] - flux[:, 2]))
     ref_current = float(reference_state.get("current", np.nan)) if isinstance(reference_state, dict) else np.nan
     return {
@@ -339,8 +372,12 @@ def evaluate_against_reference(result: NeuralPNP2DResult, reference_state):
         "interface_value_jump": value_jump,
         "predicted_current": current,
         "reference_current": ref_current,
+        "weighted_residual_rms": float(np.sqrt(2.0 * result.cost / max(result.n_residuals, 1))),
+        "axial_current_imbalance": current_imbalance,
+        "relative_axial_current_imbalance": relative_current_imbalance,
         "train_time_s": result.train_time_s,
         "nfev": result.nfev,
+        "n_residuals": result.n_residuals,
         "parameters": int(sum(3 * block.nfeat for block in result.blocks)),
         "cost": result.cost,
         "success": result.success,

@@ -91,14 +91,14 @@ def sg_edge_fluxes(phi, cp, cm, hx, hy):
     dphix = phi[1:, :] - phi[:-1, :]
     bpx = bernoulli(dphix)
     bmx = bernoulli(-dphix)
-    jpx = -(bpx * cp[1:, :] - bmx * cp[:-1, :]) / hx
-    jmx = -(bmx * cm[1:, :] - bpx * cm[:-1, :]) / hx
+    jpx = -(bmx * cp[1:, :] - bpx * cp[:-1, :]) / hx
+    jmx = -(bpx * cm[1:, :] - bmx * cm[:-1, :]) / hx
 
     dphiy = phi[:, 1:] - phi[:, :-1]
     bpy = bernoulli(dphiy)
     bmy = bernoulli(-dphiy)
-    jpy = -(bpy * cp[:, 1:] - bmy * cp[:, :-1]) / hy
-    jmy = -(bmy * cm[:, 1:] - bpy * cm[:, :-1]) / hy
+    jpy = -(bmy * cp[:, 1:] - bpy * cp[:, :-1]) / hy
+    jmy = -(bpy * cm[:, 1:] - bmy * cm[:, :-1]) / hy
     return jpx, jmx, jpy, jmy
 
 

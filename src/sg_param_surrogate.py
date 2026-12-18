@@ -43,7 +43,7 @@ class ParamBlock:
         x = np.asarray(x)
         v = np.asarray(voltage) / 4.0
         if v.size == 1:
-            v = np.full_like(x, float(v))
+            v = np.full_like(x, v.item())
         t = self.local_x(x)
         z = self.wx[None, :] * t[:, None] + self.wv[None, :] * v[:, None] + self.bias[None, :]
         h = np.tanh(z)
@@ -53,7 +53,7 @@ class ParamBlock:
         x = np.asarray(x)
         v = np.asarray(voltage) / 4.0
         if v.size == 1:
-            v = np.full_like(x, float(v))
+            v = np.full_like(x, v.item())
         dt = 2.0 / (self.x1 - self.x0)
         t = self.local_x(x)
         z = self.wx[None, :] * t[:, None] + self.wv[None, :] * v[:, None] + self.bias[None, :]
@@ -165,8 +165,8 @@ def predict(blocks, theta, x, voltage):
         b = blocks[k].basis(np.array([xx]), voltage)
         bx = blocks[k].basis_x(np.array([xx]), voltage)
         for field in range(3):
-            vals[i, field] = b @ theta[k][field]
-            grads[i, field] = bx @ theta[k][field]
+            vals[i, field] = (b @ theta[k][field]).item()
+            grads[i, field] = (bx @ theta[k][field]).item()
     return vals, grads
 
 

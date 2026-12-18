@@ -1,0 +1,20 @@
+{
+  "hardware": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "processor": "Apple M1",
+  "memory_bytes": 8589934592,
+  "macos": "27.2.1",
+  "python": "3.14.7",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "threads": 1,
+  "timing_protocol": "warm process; one unmeasured warm-up; end-to-end solver call; 7 SG repeats and 3 repeats for each of 3 neural seeds; excludes imports, reference construction, and post-processing",
+  "reference_grid": "27x17",
+  "neural_field_target": 0.006704307275905206,
+  "neural_current_target": 0.0002607176551921765,
+  "neural_time_median_s": 8.113608583982568,
+  "neural_time_q1_s": 8.051509457989596,
+  "neural_time_q3_s": 8.967042708012741,
+  "smallest_sg_case_meeting_both_targets": "17x11",
+  "matched_sg_time_median_s": 0.38620587496552616,
+  "single_case_speed_ratio_neural_over_sg": 21.00850636906239
+}

@@ -48,7 +48,7 @@ def main():
     fieldnames = list(rows[0].keys())
     for out in [result_dir / "benchmark_metrics.csv", table_dir / "benchmark_metrics.csv"]:
         with out.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=fieldnames)
+            writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
     print(f"wrote {len(rows)} rows")

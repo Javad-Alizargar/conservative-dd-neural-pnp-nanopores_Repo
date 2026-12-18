@@ -15,9 +15,9 @@ CSV = ROOT / "results" / "benchmark_metrics.csv"
 
 def label(method):
     return {
-        "single_pinn": "single PINN",
-        "dd_pinn": "DD-PINN",
-        "conservative_dd_pinn": "conservative DD-PINN",
+        "single_pinn": "single fixed-feature fit",
+        "dd_pinn": "value-continuous DD fit",
+        "conservative_dd_pinn": "conservative DD fit",
     }[method]
 
 
@@ -35,7 +35,8 @@ def main():
         group = group.sort_values("debye_ratio")
         x = group["debye_ratio"]
         axes[0].loglog(x, group[["rel_l2_phi", "rel_l2_cp", "rel_l2_cm"]].max(axis=1), marker="o", color=colors[method], label=label(method))
-        axes[1].loglog(x, group["max_flux_jump"].clip(lower=1e-16), marker="s", color=colors[method], label=label(method))
+        if method != "single_pinn":
+            axes[1].loglog(x, group["max_flux_jump"].clip(lower=1e-16), marker="s", color=colors[method], label=label(method))
         axes[2].semilogx(x, group["train_time_s"], marker="^", color=colors[method], label=label(method))
     axes[0].set_title("Accuracy under Debye-layer stiffness")
     axes[0].set_xlabel(r"Debye ratio $\lambda_D/R$")
@@ -43,7 +44,7 @@ def main():
     axes[1].set_title("Interface conservation")
     axes[1].set_xlabel(r"Debye ratio $\lambda_D/R$")
     axes[1].set_ylabel("max species-flux jump")
-    axes[2].set_title("Training cost")
+    axes[2].set_title("Reference-fit cost")
     axes[2].set_xlabel(r"Debye ratio $\lambda_D/R$")
     axes[2].set_ylabel("wall time (s)")
     for ax in axes:

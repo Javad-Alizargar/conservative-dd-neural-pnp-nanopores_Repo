@@ -5,6 +5,7 @@ from __future__ import annotations
 from time import perf_counter
 
 import numpy as np
+from scipy.optimize import least_squares
 
 from .random_feature_pnp import FeatureBlock
 from .sg_pnp import PNPCase, sg_fluxes, solve_voltage
@@ -40,57 +41,90 @@ def reference_gradients(x_ref, fields, x):
     ]
 
 
-def fit_snapshot(method, x_ref, fields, n_features=28, seed=17, ridge=1e-10):
-    blocks = make_blocks(method, n_features=n_features, seed=seed)
-    theta = []
-    tic = perf_counter()
+def _pack(coefficients):
+    return np.concatenate([np.asarray(block).ravel() for block in coefficients])
+
+
+def _unpack(theta, blocks):
+    coefficients = []
+    position = 0
     for block in blocks:
-        rows_by_field = [[], [], []]
-        targets = [[], [], []]
+        size = 3 * block.n_basis
+        coefficients.append(np.asarray(theta[position : position + size]).reshape(3, block.n_basis))
+        position += size
+    return coefficients
+
+
+def _snapshot_objective(theta, blocks, method, x_ref, fields):
+    coefficients = _unpack(theta, blocks)
+    terms = []
+    for block, coefficient in zip(blocks, coefficients):
         x_fit = block.x0 + (block.x1 - block.x0) * np.linspace(0.02, 0.98, 90)
-        b = block.basis(x_fit)
-        refs = interpolate_reference(x_ref, fields, x_fit)
-        for field in range(3):
-            for row in b:
-                rows_by_field[field].append(row)
-            targets[field].extend(refs[field])
+        basis = block.basis(x_fit)
+        reference = interpolate_reference(x_ref, fields, x_fit)
+        terms.extend([basis @ coefficient[field] - reference[field] for field in range(3)])
 
-        boundary_points = []
-        for xb in [0.0, 1.0, 0.18, 0.82]:
-            if block.x0 - 1e-14 <= xb <= block.x1 + 1e-14:
-                boundary_points.append(xb)
-        if boundary_points:
-            xb = np.asarray(sorted(set(boundary_points)))
-            bb = block.basis(xb)
-            rb = interpolate_reference(x_ref, fields, xb)
-            for field in range(3):
-                for row in 40.0 * bb:
-                    rows_by_field[field].append(row)
-                targets[field].extend(40.0 * rb[field])
+    for x_boundary in (0.0, 1.0):
+        block_index = find_block(blocks, x_boundary)
+        basis = blocks[block_index].basis(np.asarray([x_boundary]))
+        reference = interpolate_reference(x_ref, fields, np.asarray([x_boundary]))
+        terms.extend([40.0 * (basis @ coefficients[block_index][field] - reference[field]) for field in range(3)])
 
-        if method == "conservative_dd_snapshot":
-            derivative_points = []
-            for xb in [0.18, 0.82]:
-                if abs(block.x0 - xb) < 1e-14 or abs(block.x1 - xb) < 1e-14:
-                    derivative_points.append(xb)
-            if derivative_points:
-                xd = np.asarray(derivative_points)
-                bd = block.basis_x(xd)
-                gd = reference_gradients(x_ref, fields, xd)
-                for field in range(3):
-                    for row in 14.0 * bd:
-                        rows_by_field[field].append(row)
-                    targets[field].extend(14.0 * gd[field])
+    if len(blocks) > 1:
+        for x_interface in (0.18, 0.82):
+            left_index = find_block(blocks, x_interface - 1e-10)
+            right_index = find_block(blocks, x_interface + 1e-10)
+            left_basis = blocks[left_index].basis(np.asarray([x_interface]))
+            right_basis = blocks[right_index].basis(np.asarray([x_interface]))
+            left_gradient = blocks[left_index].basis_x(np.asarray([x_interface]))
+            right_gradient = blocks[right_index].basis_x(np.asarray([x_interface]))
+            left_values = np.asarray([(left_basis @ coefficients[left_index][field]).item() for field in range(3)])
+            right_values = np.asarray([(right_basis @ coefficients[right_index][field]).item() for field in range(3)])
+            left_derivatives = np.asarray([(left_gradient @ coefficients[left_index][field]).item() for field in range(3)])
+            right_derivatives = np.asarray([(right_gradient @ coefficients[right_index][field]).item() for field in range(3)])
+            terms.append(80.0 * (left_values - right_values))
+            if method == "conservative_dd_snapshot":
+                left_flux = np.asarray(
+                    [
+                        -(left_derivatives[1] + left_values[1] * left_derivatives[0]),
+                        -(left_derivatives[2] - left_values[2] * left_derivatives[0]),
+                    ]
+                )
+                right_flux = np.asarray(
+                    [
+                        -(right_derivatives[1] + right_values[1] * right_derivatives[0]),
+                        -(right_derivatives[2] - right_values[2] * right_derivatives[0]),
+                    ]
+                )
+                terms.extend([120.0 * (left_flux - right_flux), 30.0 * (left_derivatives[0] - right_derivatives[0])])
+    return np.concatenate([np.ravel(term) for term in terms])
 
-        block_coef = []
-        for field in range(3):
-            a = np.vstack(rows_by_field[field])
-            rhs = np.asarray(targets[field])
-            normal = a.T @ a + ridge * np.eye(a.shape[1])
-            block_coef.append(np.linalg.solve(normal, a.T @ rhs))
-        theta.append(block_coef)
+
+def fit_snapshot(method, x_ref, fields, n_features=28, seed=17, ridge=1e-10):
+    """Fit SG values and couple only predicted traces at DD interfaces."""
+
+    blocks = make_blocks(method, n_features=n_features, seed=seed)
+    initial = []
+    for block in blocks:
+        x_fit = block.x0 + (block.x1 - block.x0) * np.linspace(0.02, 0.98, 90)
+        basis = block.basis(x_fit)
+        references = interpolate_reference(x_ref, fields, x_fit)
+        normal = basis.T @ basis + ridge * np.eye(basis.shape[1])
+        initial.append(np.asarray([np.linalg.solve(normal, basis.T @ reference) for reference in references]))
+    tic = perf_counter()
+    optimization = least_squares(
+        _snapshot_objective,
+        _pack(initial),
+        args=(blocks, method, x_ref, fields),
+        method="trf",
+        max_nfev=160,
+        ftol=1e-11,
+        xtol=1e-11,
+        gtol=1e-11,
+        x_scale="jac",
+    )
     fit_time = perf_counter() - tic
-    return blocks, theta, fit_time
+    return blocks, _unpack(optimization.x, blocks), fit_time
 
 
 def find_block(blocks, x):
@@ -109,8 +143,8 @@ def predict(blocks, theta, x):
         b = blocks[k].basis(np.array([xx]))
         bx = blocks[k].basis_x(np.array([xx]))
         for field in range(3):
-            out[i, field] = b @ theta[k][field]
-            grad[i, field] = bx @ theta[k][field]
+            out[i, field] = (b @ theta[k][field]).item()
+            grad[i, field] = (bx @ theta[k][field]).item()
     return out, grad
 
 

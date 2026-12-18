@@ -31,7 +31,7 @@ def main():
     fieldnames = list(rows[0].keys())
     for out in [result_dir / "sg_2d_reference_iv.csv", table_dir / "sg_2d_reference_iv.csv"]:
         with out.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=fieldnames)
+            writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
     selected = {str(v): serializable_state(states[v]) for v in voltages}

@@ -22,7 +22,7 @@ def main():
     rows, predictions, reference = run_param_generalization()
     for out in [result_dir / "sg_param_generalization_metrics.csv", table_dir / "sg_param_generalization_metrics.csv"]:
         with out.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
+            writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()), lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
     (result_dir / "sg_param_generalization_predictions.json").write_text(

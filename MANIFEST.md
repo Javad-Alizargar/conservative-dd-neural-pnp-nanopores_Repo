@@ -1,29 +1,26 @@
 # Reproducibility Package Manifest
 
-This repository is intended to accompany the manuscript and support reviewer confidence. It includes the minimum materials needed to inspect, rerun, and regenerate the reported computational results.
+## Included in v0.2.0
 
-## Included
-
-- `src/`: numerical models, neural collocation components, finite-volume references, manufactured solutions, and inverse-charge utilities.
-- `scripts/`: runnable benchmark and figure/table regeneration scripts.
-- `config/benchmark_cases.json`: benchmark settings and random seeds.
-- `results/`: compact processed CSV/JSON outputs used by regeneration scripts.
-- `tables/`: processed CSV summaries used to verify numerical values.
-- `README.md`: run instructions and expected workflow.
-- `requirements.txt`: Python dependencies.
-- `CITATION.cff`: citation metadata to update after DOI assignment.
-- `LICENSE`: MIT software license.
+- `src/`: corrected SG solvers, direct residual PNP model, controlled fixed-feature projection, tapered-axisymmetric projection, supporting surrogates, manufactured fields, and inverse utilities.
+- `scripts/`: all benchmark, timing, figure/table regeneration, and release-validation entry points.
+- `config/benchmark_cases.json`: evidence classification, exact seeds, geometries, center rules, residual multipliers, sample counts, optimizer limits, timing protocol, and failure thresholds.
+- `tests/`: four flux sign/equilibrium tests and two manufactured-source tests.
+- `results/`: compact reviewed CSV/JSON numerical outputs.
+- `tables/`: CSV copies used to check the reported tables.
+- `README.md`, `CHANGELOG.md`, `requirements.txt`, `CITATION.cff`, `LICENSE`, `.gitignore`, and GitHub Actions CI.
 
 ## Excluded
 
-- Manuscript `.tex`, `.pdf`, cover letter, and submission package files.
-- Journal-submitted figures, supplementary PDFs, and manuscript table `.tex` files.
-- Private planning notes, review comments, and author-only audit notes.
-- API keys or credentials.
-- Raw OpenAlex/PubMed API dumps.
-- Python cache folders.
-- Large exploratory checkpoint files and pickle model caches.
+- Manuscript, response, cover-letter, declaration, and submission-package files.
+- Generated figure PDFs/PNGs and derived manuscript-table TeX files; scripts regenerate them.
+- Pickled model caches, Python caches, local virtual environments, test caches, private notes, API credentials, and raw literature API responses.
 
-## Deposit Recommendation
+## Release procedure
 
-Push this folder as the root of a GitHub repository. Then create a tagged release and archive that release on Zenodo to obtain a versioned DOI. The DOI can be inserted in the manuscript's Data and code availability section and in `CITATION.cff`.
+1. Run `python -m pytest -q` and `python scripts/validate_release.py`.
+2. Confirm the clean/marked manuscript values against the committed CSV/JSON outputs.
+3. Commit and tag the reviewed state as `v0.2.0`, then publish the GitHub release so the repository's active Zenodo integration creates the new archive version.
+4. Synchronize the assigned version DOI in `CITATION.cff`, this manifest, the README, and the manuscript; retain the concept DOI as the version-independent link.
+
+The v0.1.1 archive is <https://doi.org/10.5281/zenodo.21253419>. The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. Before the GitHub release, `CITATION.cff` uses the concept DOI; the main branch is updated to the assigned v0.2.0 DOI immediately after archival.

@@ -72,8 +72,13 @@ def sg_fluxes(phi, cp, cm, h):
     dphi = phi[1:] - phi[:-1]
     bp = bernoulli(dphi)
     bm = bernoulli(-dphi)
-    jp = -(bp * cp[1:] - bm * cp[:-1]) / h
-    jm = -(bm * cm[1:] - bp * cm[:-1]) / h
+    # Dimensionless Nernst--Planck fluxes for z_+=+1 and z_-=-1:
+    #   J_+ = -(dc_+/dx + c_+ dphi/dx),
+    #   J_- = -(dc_-/dx - c_- dphi/dx).
+    # The Bernoulli factors must therefore be paired with the right/left
+    # concentrations in opposite order for the two valences.
+    jp = -(bm * cp[1:] - bp * cp[:-1]) / h
+    jm = -(bp * cm[1:] - bm * cm[:-1]) / h
     return jp, jm
 
 

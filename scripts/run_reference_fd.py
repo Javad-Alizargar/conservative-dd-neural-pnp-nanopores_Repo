@@ -18,7 +18,7 @@ def main():
     for out_dir in [ROOT / "results", ROOT / "tables"]:
         out_dir.mkdir(exist_ok=True)
         with (out_dir / "reference_fd_convergence.csv").open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
+            writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()), lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
     print(f"wrote {len(rows)} convergence rows")

@@ -22,7 +22,7 @@ def main():
     rows, predictions, reference = run_snapshot_case(voltage=2.0)
     for out in [result_dir / "sg_neural_snapshot_metrics.csv", table_dir / "sg_neural_snapshot_metrics.csv"]:
         with out.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
+            writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()), lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
     (result_dir / "sg_neural_snapshot_predictions.json").write_text(json.dumps({"reference": reference, "predictions": predictions}), encoding="utf-8")

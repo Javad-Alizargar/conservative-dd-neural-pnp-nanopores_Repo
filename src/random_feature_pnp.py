@@ -155,73 +155,83 @@ def initial_guess(model):
     return theta
 
 
+def _projection_objective(theta, model, samples, interfaces, method):
+    """Controlled reference-fit objective with *coupled predicted* interfaces.
+
+    This objective is a supervised fixed-feature approximation diagnostic, not
+    a PDE-residual loss.  Exact values are sampled inside each block to isolate
+    representation and interface effects.  Crucially, artificial-interface
+    terms compare the two predicted traces; they never fit an exact derivative
+    or an exact flux at an interface.
+    """
+
+    residuals = []
+    for block_index, x in enumerate(samples):
+        values = model.eval_block(theta, block_index, x)
+        exact = exact_fields(x, model.debye, model.zeta)
+        for field in range(3):
+            residuals.extend(values[field][0] - exact[field])
+
+    for x in (0.0, 1.0):
+        block_index = model.find_block(x)
+        values = model.eval_block(theta, block_index, np.asarray([x]))
+        exact = exact_fields(np.asarray([x]), model.debye, model.zeta)
+        for field in range(3):
+            residuals.append(40.0 * (values[field][0][0] - exact[field][0]))
+
+    for x in interfaces:
+        left_index = model.find_block(x - 1e-10)
+        right_index = model.find_block(x + 1e-10)
+        left = model.eval_block(theta, left_index, np.asarray([x]))
+        right = model.eval_block(theta, right_index, np.asarray([x]))
+        for field in range(3):
+            residuals.append(80.0 * (left[field][0][0] - right[field][0][0]))
+
+        if method in {"dd_value_displacement", "conservative_dd_pinn"}:
+            residuals.append(200.0 * model.debye**2 * (left[0][1][0] - right[0][1][0]))
+        if method == "dd_value_species_gradient":
+            residuals.extend(
+                [
+                    200.0 * (left[1][1][0] - right[1][1][0]),
+                    200.0 * (left[2][1][0] - right[2][1][0]),
+                ]
+            )
+        if method == "conservative_dd_pinn":
+            jp_left, jm_left = fluxes(
+                left[0][1][0], left[1][0][0], left[1][1][0], left[2][0][0], left[2][1][0]
+            )
+            jp_right, jm_right = fluxes(
+                right[0][1][0], right[1][0][0], right[1][1][0], right[2][0][0], right[2][1][0]
+            )
+            residuals.extend([200.0 * (jp_left - jp_right), 200.0 * (jm_left - jm_right)])
+    return np.asarray(residuals, dtype=float)
+
+
 def projection_train_case(method, debye, zeta=1.5, n_features=10, n_per_block=26, seed=7, ridge=1e-10):
+    del ridge  # Retained in the public signature for backward compatibility.
     mode = "single" if method == "single_pinn" else "dd"
-    conservative = method == "conservative_dd_pinn"
-    match_phi_gradient = method in {"dd_value_displacement", "conservative_dd_pinn"}
-    match_species_gradient = method in {"dd_value_species_gradient", "conservative_dd_pinn"}
     blocks = make_blocks(mode, n_features, seed)
     interfaces = [] if mode == "single" else [0.18, 0.82]
     model = PNPModel(blocks, debye, zeta)
+    samples = [
+        block.x0 + (block.x1 - block.x0) * np.linspace(0.02, 0.98, n_per_block)
+        for block in blocks
+    ]
+    theta0 = initial_guess(model)
     tic = perf_counter()
-    theta = np.zeros(model.n_params())
-    for k, block in enumerate(blocks):
-        x_val = block.x0 + (block.x1 - block.x0) * np.linspace(0.06, 0.94, n_per_block)
-        rows_by_field = [[], [], []]
-        targets = [[], [], []]
-        b = block.basis(x_val)
-        exact = exact_fields(x_val, debye, zeta)
-        for field in range(3):
-            for row in b:
-                rows_by_field[field].append(row)
-            targets[field].extend(exact[field])
-
-        boundary_points = []
-        if abs(block.x0) < 1e-14:
-            boundary_points.append(block.x0)
-        if abs(block.x1 - 1.0) < 1e-14:
-            boundary_points.append(block.x1)
-        if mode == "dd" and method != "single_pinn":
-            if block.x1 in interfaces:
-                boundary_points.append(block.x1)
-            if block.x0 in interfaces:
-                boundary_points.append(block.x0)
-        if boundary_points:
-            xb = np.asarray(boundary_points)
-            bb = block.basis(xb)
-            eb = exact_fields(xb, debye, zeta)
-            for field in range(3):
-                for row in 40.0 * bb:
-                    rows_by_field[field].append(row)
-                targets[field].extend(40.0 * eb[field])
-
-        if mode == "dd" and (match_phi_gradient or match_species_gradient):
-            derivative_points = []
-            if block.x1 in interfaces:
-                derivative_points.append(block.x1)
-            if block.x0 in interfaces:
-                derivative_points.append(block.x0)
-            if derivative_points:
-                xd = np.asarray(derivative_points)
-                bd = block.basis_x(xd)
-                ed = exact_derivatives(xd, debye, zeta)
-                deriv_targets = [ed["phi_x"], ed["cp_x"], ed["cm_x"]]
-                for field in range(3):
-                    should_match = (field == 0 and match_phi_gradient) or (field in {1, 2} and match_species_gradient)
-                    if should_match:
-                        for row in 12.0 * bd:
-                            rows_by_field[field].append(row)
-                        targets[field].extend(12.0 * deriv_targets[field])
-
-        for field in range(3):
-            A = np.vstack(rows_by_field[field])
-            normal = A.T @ A + ridge * np.eye(A.shape[1])
-            rhs = A.T @ np.asarray(targets[field])
-            coef = np.linalg.solve(normal, rhs)
-            start = k * model.block_size + field * model.n_basis
-            theta[start : start + model.n_basis] = coef
+    optimization = least_squares(
+        _projection_objective,
+        theta0,
+        args=(model, samples, interfaces, method),
+        method="trf",
+        max_nfev=250,
+        ftol=1e-11,
+        xtol=1e-11,
+        gtol=1e-11,
+        x_scale="jac",
+    )
     train_time = perf_counter() - tic
-    return model, theta, {"success": True, "nfev": 1, "cost": float("nan")}, train_time, interfaces
+    return model, optimization.x, optimization, train_time, interfaces
 
 
 def make_blocks(mode, n_features, seed):

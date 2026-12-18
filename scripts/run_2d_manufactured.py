@@ -27,7 +27,7 @@ def main():
         fits[method] = fit
     for out in [result_dir / "manufactured_2d_metrics.csv", table_dir / "manufactured_2d_metrics.csv"]:
         with out.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
+            writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()), lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
     with (result_dir / "manufactured_2d_fits.pkl").open("wb") as handle:
