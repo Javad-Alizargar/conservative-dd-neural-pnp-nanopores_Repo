@@ -135,4 +135,4 @@ The manufactured linear-taper study isolates supervised representation and subdo
 
 The source repository is <https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo>.
 
-The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. Cite the specific archive version used for a numerical comparison.
+The [v0.3.0 archive](https://doi.org/10.5281/zenodo.25381449) contains the direct axisymmetric comparison and associated outputs. The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. Cite the specific archive version used for a numerical comparison.

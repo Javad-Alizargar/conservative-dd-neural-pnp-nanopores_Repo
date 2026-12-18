@@ -20,7 +20,7 @@
 
 1. Run `python -m pytest -q` and `python scripts/validate_release.py`.
 2. Confirm the clean/marked manuscript values against the committed CSV/JSON outputs.
-3. Commit and tag the reviewed state as `v0.3.0`, then publish the GitHub release so the repository's active Zenodo integration creates the new archive version.
-4. Synchronize the assigned version DOI in `CITATION.cff`, this manifest, the README, and the manuscript; retain the concept DOI as the version-independent link.
+3. The published tag [v0.3.0](https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo/releases/tag/v0.3.0) points to commit `02252f5f961f68b68312b7f3c2e9b81ee405a4e9`.
+4. The immutable [Zenodo v0.3.0 archive](https://doi.org/10.5281/zenodo.25381449) has 131 files matching that tag. Its SHA-256 digest is `c1281f01ef4141b0d543cbd21154e2e39bb30a5eda32a7b375098e2cf2516188`.
 
 The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. Earlier archives remain immutable.
