@@ -114,4 +114,4 @@ The numerical implementation is restricted to steady electrodiffusion. It does n
 
 Source repository: <https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo>
 
-The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. The v0.2.3 version DOI is synchronized here after release publication.
+The archived v0.2.3 release is <https://doi.org/10.5281/zenodo.25378897>; the version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>.
