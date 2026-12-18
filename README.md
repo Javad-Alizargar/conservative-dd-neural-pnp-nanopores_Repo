@@ -8,7 +8,7 @@ The package separates three evidence classes:
 2. **Direct residual-trained neural PNP solves** use governing-equation, reservoir, wall, and interface residuals; SG fields are reserved for assessment.
 3. **Scharfetter–Gummel (SG) finite-volume references** provide locally conservative application-facing calculations.
 
-Version 0.2.2 evaluates neural and SG currents with the same SG x-edge-midpoint/y-node functional, reruns all affected residual and timing outputs, and completes the final interface/geometry terminology audit. See [CHANGELOG.md](CHANGELOG.md).
+Version 0.2.3 corrects the two-dimensional SG wall-node transport balance for half-height control volumes, uses trapezoidal wall-node weights for every two-dimensional current comparison, and regenerates all affected evidence. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Environment
 
@@ -29,7 +29,7 @@ python -m pytest -q
 python scripts/validate_release.py
 ```
 
-The tests cover SG/continuous flux direction, Boltzmann equilibrium, the fail-fast log-concentration guard, a manufactured source/residual check, a positivity check, and NumPy-scalar compatibility. The release validator parses all JSON/CSV outputs, checks finite values, compares paired `results/` and `tables/` CSVs, verifies the common-current and guard metadata, and verifies the 60 unique stiffness cases.
+The 11 tests cover SG/continuous flux direction, Boltzmann equilibrium, the fail-fast log-concentration guard, wall-control-volume balance and quadrature, a manufactured source/residual check, positivity, and NumPy-scalar compatibility. The release validator parses all JSON/CSV outputs, checks finite values, compares paired `results/` and `tables/` CSVs, verifies the common-current and guard metadata, and verifies the 60 unique stiffness cases.
 
 ## Central manuscript workflows
 
@@ -102,9 +102,9 @@ The voltage-parametric surrogate is reference-supervised and uses reference-deri
 - `scripts/` contains all run, plotting, timing, and release-validation entry points.
 - `.github/workflows/ci.yml` runs the unit and release checks on pushes and pull requests.
 
-Interface flux jumps are raw dimensionless maximum trace differences, not normalized values. They are not applicable to single-domain models. Neural/SG current errors use the same 26-by-17 SG x-edge-midpoint/y-node locations and equal arithmetic weights for the charge flux `J_+ - J_-`. Coarser SG charge-flux fields are linearly mapped to those locations; this requires linear extrapolation only at the two boundary-adjacent x-edge columns.
+Interface flux jumps are raw dimensionless maximum trace differences, not normalized values. They are not applicable to single-domain models. Neural/SG current errors use the same 26-by-17 SG x-edge-midpoint/y-node locations and trapezoidal y weights for the charge flux `J_+ - J_-`, including half weights at both wall nodes. Coarser SG charge-flux fields are linearly mapped to those locations; this requires linear extrapolation only at the two boundary-adjacent x-edge columns.
 
-The residual model uses log concentrations. A fail-fast assertion stops a run if `|u_+|` or `|u_-|` reaches 5, rather than clipping concentrations while retaining derivatives of an unclipped field; every reported rerun completed without activating this guard. In machine-readable CSVs, zero interface jumps for a single-domain model are sentinels for “not applicable,” not measured interface continuity.
+The residual model uses log concentrations. A fail-fast assertion stops a run if `|u_+| >= 5` or `|u_-| >= 5`, rather than clipping concentrations while retaining derivatives of an unclipped field; every reported rerun completed without activating this guard. In machine-readable CSVs, zero interface jumps for a single-domain model are sentinels for “not applicable,” not measured interface continuity.
 
 ## Scope
 
@@ -114,4 +114,4 @@ The numerical implementation is restricted to steady electrodiffusion. It does n
 
 Source repository: <https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo>
 
-The archived v0.2.2 release is <https://doi.org/10.5281/zenodo.25377573>; the version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>.
+The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. The v0.2.3 version DOI is synchronized here after release publication.

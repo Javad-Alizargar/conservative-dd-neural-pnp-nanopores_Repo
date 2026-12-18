@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.residual_pnp_2d import evaluate_against_reference, residual_benchmark_case, train_residual_pnp_2d
-from src.sg_pnp_2d import sg_edge_fluxes, solve_voltage_2d
+from src.sg_pnp_2d import cross_section_average, sg_edge_fluxes, solve_voltage_2d
 
 
 def interpolate_fields(solution, nx, ny, reference_shape):
@@ -59,7 +59,8 @@ def current_on_reference_edges(solution, nx, ny, reference_shape):
     yr_nodes = np.linspace(0.0, 1.0, reference_shape[1])
     xx, yy = np.meshgrid(xr_edges, yr_nodes, indexing="ij")
     interpolator = RegularGridInterpolator((x_edges, y_nodes), jpx - jmx, bounds_error=False, fill_value=None)
-    return float(np.mean(interpolator(np.column_stack([xx.ravel(), yy.ravel()]))))
+    mapped = interpolator(np.column_stack([xx.ravel(), yy.ravel()])).reshape(reference_shape[0] - 1, reference_shape[1])
+    return float(np.mean(cross_section_average(mapped, axis=1)))
 
 
 def error_metrics(prediction, reference_fields, predicted_current, reference_current):
@@ -197,7 +198,7 @@ def main():
         "threads": 1,
         "timing_protocol": "warm process; one unmeasured warm-up for each SG candidate grid and one seed-41 neural warm-up; 7 SG repeats per grid and 3 complete training-function calls for each of 3 neural seeds; excludes imports, reference construction, and post-processing",
         "reference_grid": "27x17",
-        "current_mapping": "linear interpolation to the common 26x17 x-edge/y-node points; linear extrapolation at the two boundary-adjacent x-edge columns for coarser SG grids",
+        "current_mapping": "linear interpolation to the common 26x17 x-edge/y-node points with trapezoidal half weights at y walls; linear extrapolation at the two boundary-adjacent x-edge columns for coarser SG grids",
         "neural_field_target": neural_field_target,
         "neural_current_target": neural_current_target,
         "neural_time_median_s": neural_time[0],

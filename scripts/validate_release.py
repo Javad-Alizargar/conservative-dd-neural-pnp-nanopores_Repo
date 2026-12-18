@@ -53,6 +53,23 @@ def validate_stiffness() -> None:
         raise RuntimeError("stiffness sweep must contain 60 unique cases")
 
 
+def validate_configuration_alignment() -> None:
+    config = json.loads((ROOT / "config" / "benchmark_cases.json").read_text(encoding="utf-8"))
+    stiffness = config["residual_stiffness_sweep"]
+    if stiffness["charge"]["center"] != [0.34, 0.50]:
+        raise RuntimeError("stiffness charge center must match PNP2DCase defaults")
+    if "field_failure_rate" not in stiffness["diagnostics"]:
+        raise RuntimeError("stiffness diagnostics must include field_failure_rate")
+    current_specs = [
+        config["sg_2d_reference"]["cross_section_quadrature"],
+        config["residual_trained_2d_pnp"]["diagnostics"]["current_comparison"],
+        config["matched_accuracy_efficiency"]["current_comparison"],
+        config["sg_grid_refinement"]["comparison"],
+    ]
+    if any("trapezoidal" not in specification or "wall" not in specification for specification in current_specs):
+        raise RuntimeError("all 2D current specifications must document trapezoidal wall weights")
+
+
 def validate_current_metrics() -> None:
     path = ROOT / "results" / "residual_2d_pnp_metrics.csv"
     with path.open(newline="", encoding="utf-8") as handle:
@@ -87,6 +104,7 @@ def main() -> None:
     n_json = validate_json()
     n_csv = validate_csv()
     validate_stiffness()
+    validate_configuration_alignment()
     validate_current_metrics()
     print(f"release validation passed: {n_json} JSON files, {n_csv} result CSV files, 60 stiffness cases")
 

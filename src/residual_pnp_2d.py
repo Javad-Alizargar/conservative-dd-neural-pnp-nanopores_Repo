@@ -8,7 +8,7 @@ from time import perf_counter
 import numpy as np
 from scipy.optimize import least_squares
 
-from src.sg_pnp_2d import PNP2DCase, fixed_charge_2d, grid
+from src.sg_pnp_2d import PNP2DCase, cross_section_average, fixed_charge_2d, grid
 
 
 @dataclass
@@ -340,7 +340,7 @@ def axial_current_imbalance(result: NeuralPNP2DResult):
     for x_section in x_sections:
         x = np.full_like(y, x_section)
         _, flux = predict_result(result, x, y)
-        currents.append(float(np.mean(flux[:, 0] - flux[:, 2])))
+        currents.append(float(cross_section_average(flux[:, 0] - flux[:, 2])))
     currents = np.asarray(currents)
     mean_current = float(np.mean(currents))
     absolute = float(np.max(np.abs(currents - mean_current)))
@@ -356,7 +356,8 @@ def sg_edge_midpoint_current(result: NeuralPNP2DResult, reference_shape):
     y_nodes = np.linspace(0.0, 1.0, ny)
     xx, yy = np.meshgrid(x_edges, y_nodes, indexing="ij")
     _, flux = predict_result(result, xx.ravel(), yy.ravel())
-    return float(np.mean(flux[:, 0] - flux[:, 2]))
+    charge_flux = (flux[:, 0] - flux[:, 2]).reshape(nx - 1, ny)
+    return float(np.mean(cross_section_average(charge_flux, axis=1)))
 
 
 def evaluate_against_reference(result: NeuralPNP2DResult, reference_state):

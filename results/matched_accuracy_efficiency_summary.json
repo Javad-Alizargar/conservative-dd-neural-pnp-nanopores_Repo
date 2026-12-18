@@ -9,13 +9,13 @@
   "threads": 1,
   "timing_protocol": "warm process; one unmeasured warm-up for each SG candidate grid and one seed-41 neural warm-up; 7 SG repeats per grid and 3 complete training-function calls for each of 3 neural seeds; excludes imports, reference construction, and post-processing",
   "reference_grid": "27x17",
-  "current_mapping": "linear interpolation to the common 26x17 x-edge/y-node points; linear extrapolation at the two boundary-adjacent x-edge columns for coarser SG grids",
-  "neural_field_target": 0.006704307275905206,
-  "neural_current_target": 0.000278338389588809,
-  "neural_time_median_s": 7.958533084020019,
-  "neural_time_q1_s": 7.910311291983817,
-  "neural_time_q3_s": 8.87126641604118,
+  "current_mapping": "linear interpolation to the common 26x17 x-edge/y-node points with trapezoidal half weights at y walls; linear extrapolation at the two boundary-adjacent x-edge columns for coarser SG grids",
+  "neural_field_target": 0.006692476964797613,
+  "neural_current_target": 0.00010684642033006443,
+  "neural_time_median_s": 8.097798999981023,
+  "neural_time_q1_s": 8.033789540990256,
+  "neural_time_q3_s": 9.167711957998108,
   "smallest_sg_case_meeting_both_targets": "17x11",
-  "matched_sg_time_median_s": 0.37549862498417497,
-  "single_case_speed_ratio_neural_over_sg": 21.194573174150566
+  "matched_sg_time_median_s": 0.38509216700913385,
+  "single_case_speed_ratio_neural_over_sg": 21.02821011103286
 }

@@ -8,7 +8,7 @@ import numpy as np
 
 from src.residual_pnp_2d import eval_block, fluxes as continuous_fluxes, make_block
 from src.sg_pnp import sg_fluxes
-from src.sg_pnp_2d import sg_edge_fluxes
+from src.sg_pnp_2d import PNP2DCase, _divergence, cross_section_average, sg_edge_fluxes
 
 
 class FluxSignTests(unittest.TestCase):
@@ -44,6 +44,42 @@ class FluxSignTests(unittest.TestCase):
 
         for component in flux_components:
             np.testing.assert_allclose(component, 0.0, atol=2e-14, rtol=0.0)
+
+    def test_wall_half_control_volumes_match_manufactured_y_divergence(self):
+        case = PNP2DCase(nx=5, ny=5)
+        hx = 1.0 / (case.nx - 1)
+        hy = 1.0 / (case.ny - 1)
+        jx = np.zeros((case.nx - 1, case.ny))
+        y_edges = (np.arange(case.ny - 1, dtype=float) + 0.5) * hy
+        manufactured_jy = y_edges * (1.0 - y_edges)
+        jy = np.tile(manufactured_jy, (case.nx, 1))
+
+        divergence = _divergence(jx, jy, hx, hy, case)
+
+        y_nodes = np.linspace(0.0, 1.0, case.ny)
+        expected = 1.0 - 2.0 * y_nodes
+        expected[0] = 1.0 - 0.5 * hy
+        expected[-1] = -1.0 + 0.5 * hy
+        np.testing.assert_allclose(divergence, np.tile(expected, (case.nx - 2, 1)), atol=2e-15, rtol=0.0)
+
+    def test_weighted_divergence_cancels_internal_y_fluxes(self):
+        case = PNP2DCase(nx=6, ny=5)
+        hx = 1.0 / (case.nx - 1)
+        hy = 1.0 / (case.ny - 1)
+        rng = np.random.default_rng(20261218)
+        jx = rng.normal(size=(case.nx - 1, case.ny))
+        jy = rng.normal(size=(case.nx, case.ny - 1))
+
+        weighted_divergence = cross_section_average(_divergence(jx, jy, hx, hy, case), axis=1)
+        expected = (
+            cross_section_average(jx[1:, :], axis=1) - cross_section_average(jx[:-1, :], axis=1)
+        ) / hx
+
+        np.testing.assert_allclose(weighted_divergence, expected, atol=3e-15, rtol=2e-15)
+
+    def test_cross_section_average_uses_wall_half_weights(self):
+        values = np.array([[2.0, 4.0, 10.0]])
+        self.assertAlmostEqual(float(cross_section_average(values, axis=1)[0]), 5.0, places=15)
 
     def test_continuous_log_concentration_fluxes_preserve_equilibrium(self):
         phi_x = np.array([0.4, -0.7])

@@ -24,6 +24,8 @@
     "bias_distribution": "Uniform(-1, 1)",
     "seed": 7,
     "block_feature_seeds": [7, 108, 209],
+    "initialization_points_per_block": 36,
+    "initialization_rule": "ordinary least-squares exact-field fit on an equally spaced local grid",
     "samples_per_block": 26,
     "local_sample_fraction_range": [0.02, 0.98],
     "residual_multipliers": {"interior_exact_value": 1.0, "endpoint_value": 40.0, "interface_value": 80.0, "interface_displacement": 200.0, "interface_species_flux": 200.0},
@@ -88,7 +90,8 @@
     "grid": [27, 17],
     "voltages": [-2.0, -1.0, 1.0, 2.0],
     "boundary_conditions": ["Dirichlet reservoirs at x boundaries", "no species flux through y walls"],
-    "diagnostics": ["cross_section_averaged_current", "inlet_current", "outlet_current", "axial_current_imbalance", "residual_norm"]
+    "diagnostics": ["axial_mean_cross_sectional_current", "inlet_current", "outlet_current", "axial_current_imbalance", "residual_norm"],
+    "cross_section_quadrature": "trapezoidal nodal weights, with half weights at y=0 and y=1 wall nodes"
   },
   "residual_trained_2d_pnp": {
     "reference": "smoother non-manufactured two-dimensional Scharfetter-Gummel finite-volume PNP solution",
@@ -109,13 +112,13 @@
     "log_concentration_guard": "fail-fast assertion at |u| >= 5; no clipping; every reported rerun completed without activating it",
     "methods": ["single_2d_residual", "dd_value_2d_residual", "dd_partial_2d_residual", "dd_conservative_2d_residual"],
     "training_data": ["PDE residuals", "reservoir boundary conditions", "wall no-flux conditions", "domain-decomposition interface constraints"],
-    "diagnostics": {"names": ["relative_L2_error", "L_infinity_error", "interface_flux_jump", "current_error", "weighted_residual_rms", "relative_axial_current_imbalance", "optimizer_only_time", "parameters", "optimizer_evaluations"], "field_grid": [27, 17], "interface_y_points": 80, "interface_y_range": [0.02, 0.98], "single_domain_interface_zero": "CSV sentinel meaning not applicable, not a measured interface jump", "current_comparison": "same SG x-edge-midpoint/y-node locations and arithmetic weights for neural and SG charge flux", "imbalance_x_sections": 81, "imbalance_y_nodes": 101, "residual_rms": "sqrt(2*cost/n_residuals)"}
+    "diagnostics": {"names": ["relative_L2_error", "L_infinity_error", "interface_flux_jump", "current_error", "weighted_residual_rms", "relative_axial_current_imbalance", "optimizer_only_time", "parameters", "optimizer_evaluations"], "field_grid": [27, 17], "interface_y_points": 80, "interface_y_range": [0.02, 0.98], "single_domain_interface_zero": "CSV sentinel meaning not applicable, not a measured interface jump", "current_comparison": "same SG x-edge-midpoint/y-node locations and trapezoidal y weights, including half weights at both wall nodes, for neural and SG charge flux", "imbalance_x_sections": 81, "imbalance_y_nodes": 101, "residual_rms": "sqrt(2*cost/n_residuals)"}
   },
   "residual_stiffness_sweep": {
     "reference": "application-facing non-manufactured two-dimensional charged-pore family with varied Debye ratio",
     "grid": [27, 17],
     "voltage": 1.0,
-    "charge": {"amplitude": -3.2, "center": [0.35, 0.50], "widths": [0.13, 0.26], "wall_amplitude": -0.65, "wall_width": 0.075},
+    "charge": {"amplitude": -3.2, "center": [0.34, 0.50], "widths": [0.13, 0.26], "wall_amplitude": -0.65, "wall_width": 0.075},
     "debye_ratios": [0.30, 0.20, 0.15, 0.10],
     "seeds": [41, 42, 43, 44, 45],
     "methods": ["single_2d_residual", "dd_value_2d_residual", "dd_conservative_2d_residual"],
@@ -124,7 +127,7 @@
     "interior_samples": {"single": 83, "per_dd_block": 36},
     "flux_failure_threshold": 1.0,
     "field_failure_threshold": 0.2,
-    "diagnostics": ["mean_relative_L2_error", "median_raw_interface_flux_jump", "mean_relative_current_error", "optimizer_only_time", "flux_failure_rate"]
+    "diagnostics": ["mean_relative_L2_error", "median_raw_interface_flux_jump", "mean_relative_current_error", "optimizer_only_time", "flux_failure_rate", "field_failure_rate"]
   },
   "axisymmetric_projection_bridge": {
     "classification": "reference-supervised manufactured exact-field projection diagnostic",
@@ -132,6 +135,7 @@
     "debye_ratio": 0.18,
     "subdomain_counts": [1, 2, 3, 5],
     "seed": 101,
+    "initialization_grid_per_block": [18, 15],
     "samples_per_block": [30, 20],
     "interfaces": "z=j/K for j=1,...,K-1",
     "regular_centers_per_block": [7, 6],
@@ -153,13 +157,13 @@
     "timing_scope": "warm process; one unmeasured warm-up for each SG candidate grid and one seed-41 neural warm-up; complete SG solver and neural training-function calls; excludes imports, reference construction, and post-processing",
     "matching_rule": "smallest tested SG grid whose full-precision field and relative-current errors do not exceed the medians across the three neural seeds; no added tolerance",
     "field_comparison": "bilinear SG interpolation onto the 27x17 assessment nodes; neural fields evaluated directly",
-    "current_comparison": "SG charge-flux fields are linearly mapped and neural fluxes are evaluated on the same 26x17 assessment x-edge-midpoint/y-node points with equal arithmetic weights; coarser SG grids require linear extrapolation only at the two boundary-adjacent x-edge columns"
+    "current_comparison": "SG charge-flux fields are linearly mapped and neural fluxes are evaluated on the same 26x17 assessment x-edge-midpoint/y-node points with trapezoidal y weights, including half weights at both wall nodes; coarser SG grids require linear extrapolation only at the two boundary-adjacent x-edge columns"
   },
   "sg_grid_refinement": {
     "classification": "discrete-reference sensitivity check, not a continuum-convergence proof",
     "voltage": 1.0,
     "grids": [[27, 17], [33, 21], [41, 25]],
     "reference_grid": [41, 25],
-    "comparison": "fields are bilinearly interpolated onto the 41x25 nodes; SG charge-flux fields are linearly mapped to the common 40x25 x-edge/y-node points, with extrapolation only at the two boundary-adjacent x-edge columns for coarser grids"
+    "comparison": "fields are bilinearly interpolated onto the 41x25 nodes; SG charge-flux fields are linearly mapped to the common 40x25 x-edge/y-node points and integrated with trapezoidal y weights, including half weights at both wall nodes, with extrapolation only at the two boundary-adjacent x-edge columns for coarser grids"
   }
 }

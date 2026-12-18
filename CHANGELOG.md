@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.3 — 2026-12-18
+
+- Correct the transverse transport divergence at the two-dimensional SG wall nodes for their half-height control volumes.
+- Use trapezoidal cross-section quadrature, including half weights at both wall nodes, for every two-dimensional SG and neural current comparison.
+- Regenerate all SG-dependent two-dimensional reference, residual, stiffness, refinement, and matched-cost outputs.
+- Add manufactured wall-divergence, weighted conservation, and wall-weight quadrature tests.
+- Synchronize the executed stiffness charge center and its field-failure diagnostic in the machine-readable configuration.
+
 ## 0.2.2 — 2026-12-18
 
 - Evaluate neural and SG currents with the same SG x-edge-midpoint/y-node arithmetic functional, documenting the boundary-column extrapolation used when coarse SG grids are mapped to a finer assessment grid.

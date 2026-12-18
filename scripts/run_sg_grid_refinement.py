@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.residual_pnp_2d import residual_benchmark_case
-from src.sg_pnp_2d import sg_edge_fluxes, solve_voltage_2d
+from src.sg_pnp_2d import cross_section_average, sg_edge_fluxes, solve_voltage_2d
 
 
 def interpolate_fields(solution, shape, reference_shape):
@@ -49,7 +49,8 @@ def current_on_reference_edges(solution, shape, reference_shape):
     yr_nodes = np.linspace(0.0, 1.0, reference_shape[1])
     xx, yy = np.meshgrid(xr_edges, yr_nodes, indexing="ij")
     interpolator = RegularGridInterpolator((x_edges, y_nodes), jpx - jmx, bounds_error=False, fill_value=None)
-    return float(np.mean(interpolator(np.column_stack([xx.ravel(), yy.ravel()]))))
+    mapped = interpolator(np.column_stack([xx.ravel(), yy.ravel()])).reshape(reference_shape[0] - 1, reference_shape[1])
+    return float(np.mean(cross_section_average(mapped, axis=1)))
 
 
 def main():
@@ -104,7 +105,7 @@ def main():
             {
                 "voltage": 1.0,
                 "field_comparison": "bilinear interpolation onto the 41x25 SG nodes",
-                "current_comparison": "linear mapping to the common 40x25 x-edge/y-node points, with extrapolation at the two boundary-adjacent x-edge columns for coarser grids",
+                "current_comparison": "linear mapping to the common 40x25 x-edge/y-node points with trapezoidal half weights at y walls, with extrapolation at the two boundary-adjacent x-edge columns for coarser grids",
                 "continuum_claim": False,
                 "rows": rows,
             },
