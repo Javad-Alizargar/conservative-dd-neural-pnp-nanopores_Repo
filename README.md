@@ -1,4 +1,4 @@
-# Conservative Domain-Decomposed Neural Collocation for Verified Stiff Nanopore PNP Transport
+# Conservative Domain-Decomposed Neural Collocation for Stiff Nanopore PNP Transport
 
 Reproducibility package for the manuscript submitted to *Computers & Mathematics with Applications* (CAMWA).
 
@@ -8,7 +8,7 @@ The package separates three evidence classes:
 2. **Direct residual-trained neural PNP solves** use governing-equation, reservoir, wall, and interface residuals; SG fields are reserved for assessment.
 3. **Scharfetter–Gummel (SG) finite-volume references** provide locally conservative application-facing calculations.
 
-Version 0.2.0 corrects the electromigration sign/pairing in the SG and residual-2D workflows, replaces exact derivative interface targets in the controlled and SG-snapshot diagnostics with coupled predicted traces, and regenerates every affected result. See [CHANGELOG.md](CHANGELOG.md).
+Version 0.2.1 retains the fully regenerated v0.2.0 results and adds the final submission-audit specification, exact metric/sampling metadata, and a $27\times17$--$41\times25$ SG discrete-reference refinement check. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Environment
 
@@ -64,6 +64,9 @@ python scripts/make_axisymmetric_pnp_figure.py
 
 # Warmed, one-thread matched-accuracy timing (~2 min on the reviewed M1)
 python scripts/run_matched_accuracy_efficiency.py
+
+# Discrete SG assessment-grid refinement (~1 min on the reviewed M1)
+python scripts/run_sg_grid_refinement.py
 ```
 
 The 60-case five-seed stiffness sweep is deliberately separate because it took about 16 minutes on the reviewed Apple M1:
@@ -103,10 +106,10 @@ Interface flux jumps are raw dimensionless maximum trace differences, not normal
 
 ## Scope
 
-The numerical implementation solves steady electrodiffusion only. It does not solve fluid velocity, pressure, or coupled PNP–Navier–Stokes flow. “Conservative neural DD” means artificial-interface flux/displacement matching, not finite-volume balance around every collocation point. The axisymmetric study is a manufactured, reference-supervised geometry-transfer diagnostic.
+The numerical implementation is restricted to steady electrodiffusion. It does not solve fluid velocity, pressure, or coupled PNP–Navier–Stokes flow. “Conservative neural DD” means artificial-interface flux matching plus potential-derivative continuity (equivalent to displacement continuity for common constant permittivity), not finite-volume balance around every collocation point. The axisymmetric study is a manufactured, reference-supervised geometry-transfer diagnostic; its zero coordinate-radial derivative is not a physical no-flux condition on the tapered wall.
 
 ## Citation
 
 Source repository: <https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo>
 
-The archived v0.2.0 release is <https://doi.org/10.5281/zenodo.25375072>; the version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>.
+The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. The v0.2.1 version DOI is recorded here after the GitHub--Zenodo release is published.

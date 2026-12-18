@@ -101,13 +101,14 @@
     "reservoirs": {"left_potential": 0.5, "right_potential": -0.5, "left_concentration": 1.0, "right_concentration": 1.0},
     "fixed_charge": {"amplitude": -0.85, "center": [0.34, 0.50], "width": [0.22, 0.38], "wall_amplitude": -0.15, "wall_width": 0.09},
     "subdomains": [[0.0, 0.33], [0.33, 0.67], [0.67, 1.0]],
-    "centers": {"single_regular": [9, 7], "dd_regular_per_block": [7, 6], "pore_x": [0.28, 0.34, 0.40], "pore_y": [0.36, 0.50, 0.64, 0.06, 0.94], "wall_y": [0.04, 0.96], "sigma_formula": "0.22 * (block_width + 0.28)"},
-    "collocation": {"single_interior": 260, "dd_interior_per_block": 115, "points_per_physical_boundary": 28, "points_per_interface": 35, "dd_block_seeds": [41, 58, 75]},
+    "centers": {"single_regular": [9, 7], "single_rbf_count": 86, "single_wall_x_count": 4, "dd_regular_per_block": [7, 6], "dd_rbf_counts": [53, 58, 48], "dd_wall_x_count_per_block": 3, "pore_x": [0.28, 0.34, 0.40], "pore_y": [0.36, 0.50, 0.64, 0.06, 0.94], "wall_y": [0.04, 0.96], "wall_x_rule": "equally spaced including each local block endpoint", "coincident_centers_retained": true, "sigma_formula": "0.22 * (block_width + 0.28)"},
+    "collocation": {"single_interior": 260, "dd_interior_per_block": 115, "interior_distribution": "independent uniform x on each block and y on [0.05,0.95] using NumPy default_rng/PCG64", "points_per_physical_boundary": 28, "physical_boundary_rule": "equally spaced including endpoints", "points_per_interface": 35, "interface_y_range": [0.03, 0.97], "dd_block_seeds": [41, 58, 75]},
+    "initialization": {"grid_per_block": [16, 12], "ridge": 1e-8, "phi0": "V/2 - V*x", "up0": "log(max(0.15, 1 - 0.18*rho_fixed))", "um0": "log(max(0.15, 1 + 0.12*rho_fixed))"},
     "residual_multipliers": {"transport_each": 0.040, "poisson": 1.0, "reservoir_potential": 18.0, "reservoir_log_concentration": 12.0, "wall_species_flux": 3.0, "wall_potential_derivative": 2.0, "interface_potential": 14.0, "interface_log_concentration": 8.0, "interface_potential_derivative": 4.0, "interface_species_flux": 5.0},
-    "optimizer_tolerances": {"ftol": 5e-8, "xtol": 5e-8, "gtol": 5e-8, "x_scale": "jac"},
+    "optimizer_tolerances": {"method": "trf", "jacobian": "SciPy default two-point finite difference", "ftol": 5e-8, "xtol": 5e-8, "gtol": 5e-8, "x_scale": "jac"},
     "methods": ["single_2d_residual", "dd_value_2d_residual", "dd_partial_2d_residual", "dd_conservative_2d_residual"],
     "training_data": ["PDE residuals", "reservoir boundary conditions", "wall no-flux conditions", "domain-decomposition interface constraints"],
-    "diagnostics": ["relative_L2_error", "L_infinity_error", "interface_flux_jump", "current_error", "train_time", "parameters", "optimizer_evaluations"]
+    "diagnostics": {"names": ["relative_L2_error", "L_infinity_error", "interface_flux_jump", "current_error", "weighted_residual_rms", "relative_axial_current_imbalance", "train_time", "parameters", "optimizer_evaluations"], "field_grid": [27, 17], "interface_y_points": 80, "interface_y_range": [0.02, 0.98], "current_x_sections": 81, "current_y_nodes": 101, "current_average": "arithmetic", "residual_rms": "sqrt(2*cost/n_residuals)"}
   },
   "residual_stiffness_sweep": {
     "reference": "same non-manufactured two-dimensional charged-pore SG finite-volume family with varied Debye ratio",
@@ -142,6 +143,14 @@
     "neural_repeats_per_seed": 3,
     "threads": 1,
     "timing_scope": "warm process, one unmeasured warm-up, complete solver call; excludes imports, reference construction, and post-processing",
-    "matching_rule": "smallest SG grid whose field and relative-current errors do not exceed the medians across the three neural seeds"
+    "matching_rule": "smallest SG grid whose full-precision field and relative-current errors do not exceed the medians across the three neural seeds; no added tolerance",
+    "field_comparison": "bilinear SG interpolation onto the 27x17 assessment nodes; neural fields evaluated directly"
+  },
+  "sg_grid_refinement": {
+    "classification": "discrete-reference sensitivity check, not a continuum-convergence proof",
+    "voltage": 1.0,
+    "grids": [[27, 17], [33, 21], [41, 25]],
+    "reference_grid": [41, 25],
+    "comparison": "bilinear interpolation onto the 41x25 nodes"
   }
 }

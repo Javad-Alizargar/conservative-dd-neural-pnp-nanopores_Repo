@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 — 2026-12-18
+
+- Align the manuscript title and package metadata with assessment against a practical discrete SG reference.
+- Document the direct-2D potential-derivative residual exactly as implemented and distinguish it from the scaled displacement diagnostic.
+- Add exact center counts, sampling distributions, initialization, Jacobian, evaluation grids, current-imbalance formula, and timing boundaries.
+- Add a reproducible $27\times17$--$41\times25$ SG discrete-reference refinement check.
+- State the tapered-axisymmetric bridge's sloped-wall limitation explicitly.
+
 ## 0.2.0 — 2026-12-18
 
 - Corrected the Scharfetter--Gummel and residual-2D electromigration pairing and regenerated every affected result.
