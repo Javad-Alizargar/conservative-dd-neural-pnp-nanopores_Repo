@@ -46,7 +46,7 @@ def main():
     axes[1].set_ylabel("max species-flux jump")
     axes[2].set_title("Reference-fit cost")
     axes[2].set_xlabel(r"Screening parameter $\varepsilon$")
-    axes[2].set_ylabel("wall time (s)")
+    axes[2].set_ylabel("optimizer-only time (s)")
     for ax in axes:
         ax.grid(True, which="both", lw=0.4, alpha=0.45)
     axes[0].legend(frameon=False, fontsize=8)

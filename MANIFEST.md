@@ -1,6 +1,6 @@
 # Reproducibility Package Manifest
 
-## Included in v0.4.0
+## Included in v0.4.1
 
 - `src/`: SG solvers, rectangular and axisymmetric residual PNP models, an independent axisymmetric finite-element reference, controlled fixed-feature approximation, a manufactured tapered-pore diagnostic, supporting surrogates, manufactured fields, and inverse utilities.
 - `scripts/`: all benchmark, timing, figure/table regeneration, and release-validation entry points.
@@ -21,7 +21,7 @@
 
 1. Run `python -m pytest -q` and `python scripts/validate_release.py`.
 2. Confirm the clean/marked manuscript values against the committed CSV/JSON outputs.
-3. The published tag [v0.4.0](https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo/releases/tag/v0.4.0) points to commit `4e2b80394b0faec9701e5367f37640554f96754d`.
-4. All 150 files in the [Zenodo v0.4.0 archive](https://doi.org/10.5281/zenodo.25382827) match that tag. Its SHA-256 digest is `9f15970b0c7fcdce97f34399998f54691e7090bfcae452223ef04be39e192ef2`.
+3. Tag v0.4.1 and publish the GitHub release linked to the Zenodo collection.
+4. Verify the archive checksum and compare all members against the release tag.
 
 The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. Earlier archives remain immutable.

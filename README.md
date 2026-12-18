@@ -2,13 +2,13 @@
 
 Reproducibility package for the manuscript submitted to *Computers & Mathematics with Applications* (CAMWA).
 
-Version 0.4.0 adds comparisons of simultaneous derivative and flux matching, taper and screening sensitivity, extra FEM meshes, denser current and interface sampling, and two SG grids for assessing accuracy and solver time. See [CHANGELOG.md](CHANGELOG.md).
+Version 0.4.1 reports solver evaluation counts for the stiffness sweep and labels the supervised timing interval explicitly. The numerical data from v0.4.0 are unchanged. This release includes comparisons of simultaneous derivative and flux matching, taper and screening sensitivity, extra FEM meshes, denser current and interface sampling, and two SG grids for assessing accuracy and solver time. See [CHANGELOG.md](CHANGELOG.md).
 
 1. **Reference-supervised fixed-feature diagnostics** isolate representation and artificial-interface effects. The default 1D runs project known fields and retain the legacy `*_pinn` identifiers for file compatibility.
 2. **Direct residual-trained neural PNP solvers** use governing-equation, reservoir, wall and interface residuals. Training uses no numerical reference fields.
 3. **Independent numerical references** include Scharfetter–Gummel (SG) finite volumes for rectangular domains and radius-weighted triangular finite elements (FEM) for the smoothly tapered pore.
 
-**Screening convention.** All legacy `debye_ratio` values are ε, the numerical parameter in −ε² Δφ = c₊ − c₋ + ρ. For unit bulk densities of a symmetric monovalent salt, λ_D/R = ε/√2.
+**Screening convention.** All legacy `debye_ratio` values are ε, the numerical parameter in −ε² Δφ = c₊ − c₋ + ρ. For unit bulk densities of a symmetric monovalent salt, λ_D/L₀ = ε/√2, where L₀ is the reference length. In a taper with dimensionless radius R(z), the local ratio to the physical radius is ε/(√2 R(z)).
 
 ## Environment
 
@@ -85,7 +85,7 @@ python scripts/run_sg_grid_refinement.py
 python scripts/run_assessment_sensitivity.py
 ```
 
-The separate 60-case, five-seed stiffness sweep took about 16 minutes on the reviewed Apple M1.
+The original 60-case stiffness sweep recorded optimizer intervals without a log of the numerical thread settings. The sweep table and plot report solver evaluation counts instead. The driver sets one thread for future replays. This change leaves the separate matched-cost experiment and all archived outputs intact.
 
 ```bash
 python scripts/run_residual_stiffness_sweep.py
@@ -133,7 +133,7 @@ The two retained widths were compared experimentally. The additional solves use 
 
 ## Configuration and outputs
 
-The legacy identifiers `debye_ratio`, `debye_ratios` and `debye_*` store the numerical screening parameter ε in −ε² Δφ = c₊ − c₋ + ρ. The symmetric monovalent scaling with each bulk concentration equal to one gives λ_D/R = ε/√2. Existing input values are unchanged. The rectangular replay and sensitivity drivers set OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, MKL_NUM_THREADS and VECLIB_MAXIMUM_THREADS to one before numerical imports.
+The legacy identifiers `debye_ratio`, `debye_ratios` and `debye_*` store the numerical screening parameter ε in −ε² Δφ = c₊ − c₋ + ρ. The symmetric monovalent scaling with each bulk concentration equal to one gives λ_D/L₀ = ε/√2. Existing input values are unchanged. The rectangular replay and sensitivity drivers set OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, MKL_NUM_THREADS and VECLIB_MAXIMUM_THREADS to one before numerical imports.
 
 - `config/benchmark_cases.json` records classification, geometry, seeds, centers, sample counts, residual multipliers, optimizer limits, timing protocol, and failure thresholds.
 - `src/` contains the SG, direct-residual, controlled-approximation, axisymmetric, surrogate, and inverse modules.
@@ -156,4 +156,4 @@ The manufactured linear-taper study isolates supervised representation and subdo
 
 The source repository is <https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo>.
 
-The [v0.4.0 release](https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo/releases/tag/v0.4.0) contains the sensitivity studies and their processed data. The [archived v0.4.0 dataset and code](https://doi.org/10.5281/zenodo.25382827) match all 150 files at that tag. The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. Cite the specific archive version used for a numerical comparison.
+The [v0.4.1 release](https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo/releases/tag/v0.4.1) contains the sensitivity studies and their processed data. The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. Cite the specific archive version used for a numerical comparison.

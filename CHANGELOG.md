@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 — 2026-12-18
+
+- Replace stiffness timing comparisons with the solver's evaluation counts. The archived optimizer intervals lack a thread log. Pin numerical threads before imports for future replays and distinguish optimizer-only fits in the controlled benchmark plot.
+- Separate the length scale L₀ from the dimensionless local taper radius. The previous inputs, numerical predictions, diagnostic tables and matched-cost measurements are unchanged.
+
 ## 0.4.0 — 2026-12-18
 
 - Compare joint concentration and potential derivative matching with flux coupling at both polarities in the original pore.

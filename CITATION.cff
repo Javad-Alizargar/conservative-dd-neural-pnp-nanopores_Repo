@@ -8,12 +8,12 @@ authors:
     orcid: "https://orcid.org/0000-0003-2966-1315"
     email: 8javad@ntunhs.edu.tw
     affiliation: "National Taipei University of Nursing and Health Sciences"
-version: "0.4.0"
+version: "0.4.1"
 date-released: "2026-12-18"
 license: MIT
 repository-code: "https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo"
-url: "https://doi.org/10.5281/zenodo.25382827"
-doi: "10.5281/zenodo.25382827"
+url: "https://doi.org/10.5281/zenodo.21253418"
+doi: "10.5281/zenodo.21253418"
 abstract: >-
   Code, benchmark configurations, processed numerical outputs, and regeneration
   scripts accompanying the manuscript submitted to Computers & Mathematics with

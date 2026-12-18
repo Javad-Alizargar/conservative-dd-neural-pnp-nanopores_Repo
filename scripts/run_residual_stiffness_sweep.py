@@ -5,9 +5,15 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import pickle
 import sys
 from pathlib import Path
+
+# Fix the threading configuration for future replays. The original sweep did
+# not record thread limits, so its timings are excluded from the comparison.
+for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ[variable] = "1"
 
 import numpy as np
 

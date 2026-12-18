@@ -63,7 +63,7 @@ def main():
         ("mean_max_rel_l2", "mean max relative L2", True),
         ("median_flux_jump", "median interface flux jump", True),
         ("mean_current_error", "mean relative current error", True),
-        ("mean_time_s", "mean optimizer-only time (s)", False),
+        ("mean_nfev", "mean solver evaluations (nfev)", False),
     ]
     debyes = sorted(summary["debye"].unique(), reverse=True)
     for ax, (metric, ylabel, logy) in zip(axes.ravel(), metrics):
@@ -71,7 +71,7 @@ def main():
             if metric == "median_flux_jump" and method == "single_2d_residual":
                 continue  # The single network has no interface to measure.
             g = summary[summary["method"] == method].sort_values("debye", ascending=False)
-            ax.plot(g["debye"], g[metric], marker="o", label=LABELS[method], color=COLORS[method])
+            ax.plot(g["debye"], g[metric], marker={"single_2d_residual": "o", "dd_value_2d_residual": "x", "dd_conservative_2d_residual": "s"}[method], markerfacecolor="none", label=LABELS[method], color=COLORS[method])
         ax.set_xlabel(r"Screening parameter $\varepsilon$")
         ax.set_ylabel(ylabel)
         ax.set_xticks(debyes)
@@ -79,6 +79,8 @@ def main():
         if logy:
             ax.set_yscale("log")
         ax.grid(True, lw=0.4, alpha=0.45)
+    axes[1, 1].set_ylim(0, 38)
+    axes[1, 1].set_yticks([0, 10, 20, 30, 35])
     axes[0, 0].legend(frameon=False, fontsize=8)
     axes[0, 1].legend(frameon=False, fontsize=8, loc="center right", title="DD models only", title_fontsize=8)
     fig.savefig(fig_dir / "figure_13_residual_stiffness_sweep.pdf", bbox_inches="tight")
@@ -87,19 +89,21 @@ def main():
     lines = [
         r"\begin{table}[t]",
         r"\centering",
-        r"\caption{Residual-trained 2D neural PNP stiffness sweep on the non-manufactured charged-pore family. Values summarize five random seeds per method and screening parameter. Field failures denote maximum relative $L_2>0.2$; flux failures denote raw dimensionless interface flux jump $>1$. Times are optimizer-only intervals; setup, initialization, and evaluation are excluded.}",
+        r"\caption{Residual-trained 2D neural PNP stiffness sweep on the non-manufactured charged-pore family. Values summarize five random seeds per method and screening parameter. Field failures denote maximum relative $L_2>0.2$; flux failures denote raw dimensionless interface flux jump $>1$. Mean evaluations use the solver's reported nfev, capped at 35. Single and value DD counts coincide. A dash indicates that the single domain has no interface.}",
         r"\label{tab:residual_stiffness_sweep}",
-        r"\begin{tabular}{llrrrrrrr}",
+        r"\begin{tabular}{llrrrrrr}",
         r"\toprule",
-        r"$\varepsilon$ & Method & mean max rel. $L_2$ & median flux jump & mean current err. & optimizer time (s) & evals & flux fail rate & field fail rate \\",
+        r"$\varepsilon$ & Method & mean max rel. $L_2$ & median flux jump & mean current err. & mean nfev & flux fail rate & field fail rate \\",
         r"\midrule",
     ]
     summary["method_rank"] = summary["method"].map({m: i for i, m in enumerate(METHOD_ORDER)})
     for _, r in summary.sort_values(["debye", "method_rank"], ascending=[False, True]).iterrows():
+        jump = "---" if r["method"] == "single_2d_residual" else f"{r['median_flux_jump']:.2e}"
+        flux_fail = "---" if r["method"] == "single_2d_residual" else f"{r['flux_failure_rate']:.2f}"
         lines.append(
             f"{r['debye']:.3f} & {LABELS[r['method']]} & {r['mean_max_rel_l2']:.2e} & "
-            f"{r['median_flux_jump']:.2e} & {r['mean_current_error']:.2e} & {r['mean_time_s']:.1f} & "
-            f"{r['mean_nfev']:.1f} & {r['flux_failure_rate']:.2f} & {r['field_failure_rate']:.2f} " + r"\\"
+            f"{jump} & {r['mean_current_error']:.2e} & "
+            f"{r['mean_nfev']:.1f} & {flux_fail} & {r['field_failure_rate']:.2f} " + r"\\"
         )
     lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table}", ""])
     for out in [table_dir / "table_residual_stiffness_sweep.tex"]:
