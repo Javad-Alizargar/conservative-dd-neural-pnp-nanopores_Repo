@@ -23,4 +23,4 @@
 3. Commit and tag the reviewed state as `v0.2.0`, then publish the GitHub release so the repository's active Zenodo integration creates the new archive version.
 4. Synchronize the assigned version DOI in `CITATION.cff`, this manifest, the README, and the manuscript; retain the concept DOI as the version-independent link.
 
-The v0.1.1 archive is <https://doi.org/10.5281/zenodo.21253419>. The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. Before the GitHub release, `CITATION.cff` uses the concept DOI; the main branch is updated to the assigned v0.2.0 DOI immediately after archival.
+The v0.2.0 archive is <https://doi.org/10.5281/zenodo.25375072>, and the version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. The superseded v0.1.1 archive remains at <https://doi.org/10.5281/zenodo.21253419>.
