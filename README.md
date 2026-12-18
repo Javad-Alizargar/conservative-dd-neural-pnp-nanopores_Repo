@@ -156,4 +156,4 @@ The manufactured linear-taper study isolates supervised representation and subdo
 
 The source repository is <https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo>.
 
-The [v0.4.0 release](https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo/releases/tag/v0.4.0) contains the sensitivity studies and their processed data. The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. Cite the specific archive version used for a numerical comparison.
+The [v0.4.0 release](https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo/releases/tag/v0.4.0) contains the sensitivity studies and their processed data. The [archived v0.4.0 dataset and code](https://doi.org/10.5281/zenodo.25382827) match all 150 files at that tag. The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. Cite the specific archive version used for a numerical comparison.
