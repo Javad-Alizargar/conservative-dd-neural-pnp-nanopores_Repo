@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — 2026-12-18
+
+- Add a steady, source-free axisymmetric PNP boundary-value problem in a smoothly tapered pore, with prescribed wall charge and zero normal species flux on the sloped surface.
+- Compare values-only and full interface coupling at both voltage polarities and two Gaussian widths. Preserve the earlier supervised linear-taper study for subdomain scaling.
+- Add an independent, radius-weighted triangular finite-element solver with four nested meshes for each polarity. Compare signed total current and weighted field errors against the finest mesh.
+- Publish all eight neural runs, eight mesh solves and 480 broad-basis sectional currents, with regression tests and cross-file checks.
+- Restore the three-panel method diagram with updated electrodiffusion conditions and add the axisymmetric geometry and current-profile plot.
+
 ## 0.2.3 — 2026-12-18
 
 - Correct the transverse transport divergence at the two-dimensional SG wall nodes for their half-height control volumes.
@@ -34,4 +42,4 @@
 - Added flux-sign equilibrium tests, manufactured-operator tests, a tapered-axisymmetric geometry bridge, a 60-case residual stiffness sweep, and a matched-accuracy SG/neural timing protocol.
 - Added release validation, continuous integration, explicit configuration metadata, and NumPy 2 compatibility fixes.
 
-The numerical changes are intentional and materially alter the v0.1.1 rectification, 2D residual, and stiffness results. Version 0.2.0 should be used for the CAMWA revision.
+These numerical changes materially alter the v0.1.1 rectification, 2D residual, and stiffness results.

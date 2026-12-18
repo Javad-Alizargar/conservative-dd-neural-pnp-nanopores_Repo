@@ -2,13 +2,11 @@
 
 Reproducibility package for the manuscript submitted to *Computers & Mathematics with Applications* (CAMWA).
 
-The package separates three evidence classes:
+Version 0.3.0 adds a residual-trained comparison in a charged, smoothly tapered pore at both voltage polarities. It preserves the rectangular SG wall-control-volume and quadrature corrections from v0.2.3. See [CHANGELOG.md](CHANGELOG.md).
 
-1. **Reference-supervised fixed-feature diagnostics** isolate representation and artificial-interface effects. The legacy `*_pinn` identifiers in the 1D filenames are retained only for backward compatibility; those default runs are not PDE-residual PINNs.
-2. **Direct residual-trained neural PNP solves** use governing-equation, reservoir, wall, and interface residuals; SG fields are reserved for assessment.
-3. **Scharfetter–Gummel (SG) finite-volume references** provide locally conservative application-facing calculations.
-
-Version 0.2.3 corrects the two-dimensional SG wall-node transport balance for half-height control volumes, uses trapezoidal wall-node weights for every two-dimensional current comparison, and regenerates all affected evidence. See [CHANGELOG.md](CHANGELOG.md).
+1. **Reference-supervised fixed-feature diagnostics** isolate representation and artificial-interface effects. The default 1D runs project known fields and retain the legacy `*_pinn` identifiers for file compatibility.
+2. **Direct residual-trained neural PNP solvers** use governing-equation, reservoir, wall and interface residuals. Training uses no numerical reference fields.
+3. **Independent numerical references** include Scharfetter–Gummel (SG) finite volumes for rectangular domains and radius-weighted triangular finite elements (FEM) for the smoothly tapered pore.
 
 ## Environment
 
@@ -22,20 +20,25 @@ pip install -r requirements.txt
 
 ## Fast structural verification
 
-These checks do not rerun the expensive sweep:
+These checks use the archived results and small regression problems.
 
 ```bash
 python -m pytest -q
 python scripts/validate_release.py
 ```
 
-The 11 tests cover SG/continuous flux direction, Boltzmann equilibrium, the fail-fast log-concentration guard, wall-control-volume balance and quadrature, a manufactured source/residual check, positivity, and NumPy-scalar compatibility. The release validator parses all JSON/CSV outputs, checks finite values, compares paired `results/` and `tables/` CSVs, verifies the common-current and guard metadata, and verifies the 60 unique stiffness cases.
+The 17 tests cover SG and continuous flux directions, Boltzmann equilibrium, the log-concentration guard, wall balance and quadrature, a manufactured source check, positivity and NumPy compatibility. Axisymmetric tests cover exact cylinder solutions, charge reversal, mesh refinement, analytic derivatives at the axis, sloped-wall flux and integrated current.
+
+The release validator parses the numerical outputs, compares paired `results/` and `tables/` CSVs and checks the 60 stiffness cases. It checks the FEM end reactions and species balances, verifies the neural and FEM error summaries against each polarity's finest-mesh current, and recomputes the broad-basis mean currents and variations from all 480 sectional samples.
 
 ## Central manuscript workflows
 
 Generated figures are written to `figures/` and are intentionally excluded from the archive because the scripts reproduce them.
 
 ```bash
+# Three-panel method schematic
+python scripts/make_method_schematic.py
+
 # Controlled exact-field approximation and interface ablation
 python scripts/run_benchmarks.py
 python scripts/make_benchmark_figures.py
@@ -62,6 +65,10 @@ python scripts/make_statistical_robustness_figure.py
 python scripts/run_axisymmetric_pnp.py
 python scripts/make_axisymmetric_pnp_figure.py
 
+# Direct axisymmetric collocation, mesh refinement and current profiles
+python scripts/run_axis_direct.py
+python scripts/make_axis_direct.py
+
 # Warmed, one-thread matched-accuracy timing (~2 min on the reviewed M1)
 python scripts/run_matched_accuracy_efficiency.py
 
@@ -69,7 +76,7 @@ python scripts/run_matched_accuracy_efficiency.py
 python scripts/run_sg_grid_refinement.py
 ```
 
-The 60-case five-seed stiffness sweep is deliberately separate because it took about 16 minutes on the reviewed Apple M1:
+The separate 60-case, five-seed stiffness sweep took about 16 minutes on the reviewed Apple M1.
 
 ```bash
 python scripts/run_residual_stiffness_sweep.py
@@ -91,7 +98,19 @@ python scripts/run_2d_manufactured.py
 python scripts/make_2d_manufactured_figure.py
 ```
 
-The voltage-parametric surrogate is reference-supervised and uses reference-derivative targets at interfaces. It is a supporting interpolation diagnostic, not direct evidence for the predicted-flux interface loss.
+The voltage-parametric surrogate uses reference-derivative targets at interfaces. Its results address supervised interpolation.
+
+## Direct axisymmetric comparison
+
+The pore has radius `R(z) = 0.5 − 0.15 cos(πz)`, with `0 ≤ z ≤ 1`. Both end disks have unit concentrations and potential `V(0.5 − z)`. The sidewall has zero outward normal flux for each species and prescribed normal potential derivative `−0.5 sin²(πz)`. Both conditions use the physical sloped wall. The two polarities are `V = +1` and `V = −1`.
+
+The driver sets one BLAS thread and writes matching CSVs to `results/` and `tables/`. Run the plotting script alone to reproduce the geometry and current profiles from the archived data.
+
+- `axis_direct_mesh.csv` contains four nested FEM meshes per polarity. The mesh sizes count cells. The reference is the mean signed current from the two end reactions on the 192 × 96 mesh, with both reactions oriented along positive `z`. The two species imbalances are recorded separately.
+- `axis_direct_metrics.csv` compares values-only and full coupling for two Gaussian widths at each polarity. Both variants match potential and log concentrations across three blocks. Full coupling also penalizes the axial potential derivative and both species flux jumps. The CSV includes conditioning, QR reconstruction, interface, wall, field and sectional transport diagnostics.
+- `axis_direct_profiles.csv` contains 120 midpoint sections for each broad-basis run. Each neural current integrates the signed axial flux difference over a disk using 64-point Gauss–Legendre quadrature in `r/R(z)`. The dashed reference in `S6_axis_direct.pdf` is the FEM end-reaction current.
+
+The field comparison uses radius-weighted relative L2 errors on matching nodes. Each reported current error compares a signed mean with the corresponding finest-mesh FEM current. The variation is the largest absolute departure from the mean divided by its magnitude. These measures can rank methods differently. With narrow features at negative voltage, full coupling reduces the flux jump and sectional variation while increasing the mean-current error.
 
 ## Configuration and outputs
 
@@ -102,16 +121,18 @@ The voltage-parametric surrogate is reference-supervised and uses reference-deri
 - `scripts/` contains all run, plotting, timing, and release-validation entry points.
 - `.github/workflows/ci.yml` runs the unit and release checks on pushes and pull requests.
 
-Interface flux jumps are raw dimensionless maximum trace differences, not normalized values. They are not applicable to single-domain models. Neural/SG current errors use the same 26-by-17 SG x-edge-midpoint/y-node locations and trapezoidal y weights for the charge flux `J_+ - J_-`, including half weights at both wall nodes. Coarser SG charge-flux fields are linearly mapped to those locations; this requires linear extrapolation only at the two boundary-adjacent x-edge columns.
+Interface flux jumps are raw dimensionless maximum trace differences. For single-domain models, a zero in the interface-jump column means the diagnostic is inapplicable. Rectangular neural/SG current errors use the same 26-by-17 SG x-edge-midpoint/y-node locations and trapezoidal y weights for the charge flux `J_+ - J_-`, including half weights at both wall nodes. Coarser SG charge-flux fields are linearly mapped to those locations. This requires linear extrapolation only at the two boundary-adjacent x-edge columns.
 
-The residual model uses log concentrations. A fail-fast assertion stops a run if `|u_+| >= 5` or `|u_-| >= 5`, rather than clipping concentrations while retaining derivatives of an unclipped field; every reported rerun completed without activating this guard. In machine-readable CSVs, zero interface jumps for a single-domain model are sentinels for “not applicable,” not measured interface continuity.
+The residual models use log concentrations. Evaluation stops if `|u_+| >= 5` or `|u_-| >= 5`. All reported runs completed without activating this guard.
 
 ## Scope
 
-The numerical implementation is restricted to steady electrodiffusion. It does not solve fluid velocity, pressure, or coupled PNP–Navier–Stokes flow. “Interface-conservative neural DD” means artificial-interface flux matching plus potential-derivative continuity (equivalent to displacement continuity for common constant permittivity), not finite-volume balance around every collocation point. The axisymmetric study is a manufactured, reference-supervised geometry-transfer diagnostic; its interface traces use the physical fixed-radius axial derivative, while its zero coordinate-radial derivative is not a physical no-flux condition on the tapered wall.
+The implementation covers steady electrodiffusion without fluid velocity or pressure. “Interface-conservative” refers to penalties on artificial-interface species fluxes and the potential derivative, equivalent to displacement continuity for common constant permittivity. These penalties do not guarantee finite-volume balance around each collocation point.
+
+The manufactured linear-taper study isolates supervised representation and subdomain scaling. Its zero coordinate-radial derivative does not enforce physical no-flux on a sloped wall. The separate cosine-taper study solves the physical wall problem directly and compares against a discrete FEM reference. It tests one geometry, one Debye ratio and two voltage polarities. It provides a numerical comparison for that case, with no experimental calibration or general convergence claim.
 
 ## Citation
 
-Source repository: <https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo>
+The source repository is <https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo>.
 
-The archived v0.2.3 release is <https://doi.org/10.5281/zenodo.25378897>; the version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>.
+The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. Cite the specific archive version used for a numerical comparison.
