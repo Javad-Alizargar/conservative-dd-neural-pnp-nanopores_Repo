@@ -21,7 +21,7 @@
 
 1. Run `python -m pytest -q` and `python scripts/validate_release.py`.
 2. Confirm the clean/marked manuscript values against the committed CSV/JSON outputs.
-3. Tag v0.4.1 and publish the GitHub release linked to the Zenodo collection.
-4. Verify the archive checksum and compare all members against the release tag.
+3. The published tag [v0.4.1](https://github.com/Javad-Alizargar/conservative-dd-neural-pnp-nanopores_Repo/releases/tag/v0.4.1) points to commit `555a4550024dd9ecefc614347995e527b4c0b4c5`.
+4. All 150 files in the [Zenodo v0.4.1 archive](https://doi.org/10.5281/zenodo.25383026) match that tag. Its SHA-256 digest is `09d2fcbe4c38b165fddb658d3de0d09c4a8064d9cac32ebdb41fb2b6a0a4ff22`.
 
 The version-independent concept DOI is <https://doi.org/10.5281/zenodo.21253418>. Earlier archives remain immutable.
